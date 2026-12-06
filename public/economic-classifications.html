@@ -1171,7 +1171,7 @@ body.dark tbody tr.dragging {
       }
     }
         </style>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+        <script src="/lib/xlsx.full.min.js"></script>
 
         <link rel="stylesheet" href="/tree-picker.css">
         <script src="/tree-picker.js"></script>
@@ -1450,14 +1450,19 @@ body.dark .tp-crud-actions-inline .tp-action-btn.danger:hover {
     // تعریف سطوح بر اساس نوع
     // ============================================
     const LEVEL_NAMES = {
-      resource: ["گروه", "سرفصل", "بند", "جزء"],
+      resource: [null, "گروه", "سرفصل", "بند", "جزء"],
       expense: ["گروه", "سرفصل", "فصل", "بند", "جزء"],
     };
 
     function getLevelName(level, type = currentType) {
-      const names = LEVEL_NAMES[type] || LEVEL_NAMES.resource;
-      return names[level] || `سطح ${level + 1}`;
-    }
+  const names = LEVEL_NAMES[type] || LEVEL_NAMES.resource;
+  if (type === 'resource') {
+    // برای resource، level از ۱ شروع می‌شه و آرایه یه null در ابتدا داره
+    return names[level] || `سطح ${level}`;
+  }
+  // برای expense، level از ۰ شروع می‌شه
+  return names[level] || `سطح ${level + 1}`;
+}
 
     function getLevelClass(level) {
       return `l${Math.min(level, 4)}`;

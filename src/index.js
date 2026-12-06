@@ -11,12 +11,42 @@ import { generatePersonCode } from "./base-data.js";
 
 import * as XLSX from "xlsx";
 
+
+// همه ترکیب‌های ممکن کد ۵ رقمی اکسل به کد ۱۱ رقمی DB
+function findParentServiceCandidates(excelServiceCode) {
+  const padded = excelServiceCode.padStart(5, "0");
+  const candidates = [];
+
+  for (let missionLen = 1; missionLen <= 3; missionLen++) {
+    for (let programLen = 1; programLen <= 3; programLen++) {
+      const serviceLen = 5 - missionLen - programLen;
+      if (serviceLen < 1) continue;
+
+      const mission = padded.substring(0, missionLen).padStart(3, "0");
+      const program = padded.substring(missionLen, missionLen + programLen).padStart(3, "0");
+      const service = padded.substring(missionLen + programLen).padStart(5, "0");
+
+      candidates.push(mission + program + service);
+    }
+  }
+
+  return candidates;
+}
+
 // تبدیل اعداد فارسی به انگلیسی
 function toEnglishNumbers(str) {
   if (!str) return str;
   return str.toString().replace(/[۰-۹]/g, function (d) {
     return "۰۱۲۳۴۵۶۷۸۹".indexOf(d);
   });
+}
+
+function excelServiceCodeToDbCode(excelCode) {
+  const padded = excelCode.padStart(5, "0");
+  const mission = padded.substring(0, 1).padStart(3, "0");
+  const program = padded.substring(1, 3).padStart(3, "0");
+  const service = padded.substring(3, 5).padStart(5, "0");
+  return mission + program + service;
 }
 
 // ثبت لاگ
@@ -10685,120 +10715,141 @@ if (url.pathname.match(/^\/api\/dependents\/\d+\/approve$/) && request.method ==
         }
       }
 
-      // ============================================
-      // GET: فلوچارت سازمانی (کامل)
-      // ============================================
-      if (
-        url.pathname === "/api/organizations-chart" &&
-        request.method === "GET"
-      ) {
-        try {
-          const authHeader = request.headers.get("Authorization");
-          if (!authHeader) {
-            return new Response(
-              JSON.stringify({ error: "احراز هویت لازم است" }),
-              {
-                status: 401,
-                headers,
-              },
-            );
-          }
+// ============================================
+// GET: فلوچارت سازمانی (کامل)
+// ============================================
+if (
+  url.pathname === "/api/organizations-chart" &&
+  request.method === "GET"
+) {
+  try {
+    const authHeader = request.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: "احراز هویت لازم است" }),
+        { status: 401, headers }
+      );
+    }
 
-          const token = authHeader.replace("Bearer ", "");
-          const userData = await verifyToken(token, env.JWT_SECRET);
+    const token = authHeader.replace("Bearer ", "");
+    const userData = await verifyToken(token, env.JWT_SECRET);
 
-          if (!userData) {
-            return new Response(JSON.stringify({ error: "توکن نامعتبر" }), {
-              status: 401,
-              headers,
-            });
-          }
+    if (!userData) {
+      return new Response(JSON.stringify({ error: "توکن نامعتبر" }), {
+        status: 401,
+        headers,
+      });
+    }
 
-          // ۱. همه سازمان‌ها
-          const orgs = await env.DB.prepare(
-            `SELECT id, code, title, parent_id, level, level_name, sort_order
-             FROM base_data 
-             WHERE section = 'organization' AND is_active = 1
-             ORDER BY code`,
-          ).all();
+    // ۱. همه سازمان‌ها
+    const orgs = await env.DB.prepare(
+      `SELECT id, code, title, parent_id, level, level_name, sort_order
+       FROM base_data 
+       WHERE section = 'organization' AND is_active = 1
+       ORDER BY code`
+    ).all();
 
-          // ۲. همه پست‌ها
-          const positions = await env.DB.prepare(
-            `SELECT * FROM org_positions WHERE is_active = 1 ORDER BY position_order, id`,
-          ).all();
+    // ۲. همه پست‌ها
+    const positions = await env.DB.prepare(
+      `SELECT * FROM org_positions WHERE is_active = 1 ORDER BY position_order, id`
+    ).all();
 
-          // ۳. همه اتصالات (شخص به سازمان+پست)
-          const assignments = await env.DB.prepare(
-            `SELECT po.id as po_id, po.person_id, po.organization_id, po.position_id,
-                    po.role, po.is_primary,
-                    p.full_name, p.national_id, p.mobile, p.code as person_code
-             FROM person_organizations po
-             LEFT JOIN persons p ON po.person_id = p.id`,
-          ).all();
+    // ۳. همه اتصالات (شخص به سازمان+پست)
+    const assignments = await env.DB.prepare(
+      `SELECT po.id as po_id, po.person_id, po.organization_id, po.position_id,
+              po.role, po.is_primary,
+              p.full_name, p.national_id, p.mobile, p.code as person_code,
+              p.person_type,
+              op.position_title as assigned_position_title
+       FROM person_organizations po
+       LEFT JOIN persons p ON po.person_id = p.id
+       LEFT JOIN org_positions op ON op.id = po.position_id
+       WHERE p.is_active = 1`
+    ).all();
 
-          // ۴. ساختار درختی + پست‌ها
-          const orgMap = {};
-          const roots = [];
+    // ۴. ساختار درختی + پست‌ها + افراد
+    const orgMap = {};
+    const roots = [];
 
-          orgs.results.forEach((org) => {
-            orgMap[org.id] = {
-              ...org,
-              positions: [],
-              children: [],
-            };
-          });
+    orgs.results.forEach((org) => {
+      orgMap[org.id] = {
+        ...org,
+        positions: [],
+        persons: [],   // 👈 جدید
+        children: [],
+      };
+    });
 
-          // تخصیص پست‌ها به سازمان‌ها
-          positions.results.forEach((pos) => {
-            if (orgMap[pos.organization_id]) {
-              // شخص متصل به این پست
-              const assigned = assignments.results.find(
-                (a) =>
-                  a.organization_id === pos.organization_id &&
-                  a.position_id === pos.id,
-              );
+    // تخصیص پست‌ها به سازمان‌ها
+    positions.results.forEach((pos) => {
+      if (orgMap[pos.organization_id]) {
+        const assigned = assignments.results.find(
+          (a) =>
+            a.organization_id === pos.organization_id &&
+            a.position_id === pos.id
+        );
 
-              orgMap[pos.organization_id].positions.push({
-                id: pos.id,
-                position_code: pos.position_code,
-                position_title: pos.position_title,
-                position_level: pos.position_level,
-                position_order: pos.position_order,
-                is_primary: pos.is_primary,
-                assigned_person: assigned
-                  ? {
-                    person_id: assigned.person_id,
-                    full_name: assigned.full_name,
-                    national_id: assigned.national_id,
-                    person_code: assigned.person_code,
-                    mobile: assigned.mobile,
-                  }
-                  : null,
-              });
-            }
-          });
-
-          // ساخت درخت
-          orgs.results.forEach((org) => {
-            if (org.parent_id && orgMap[org.parent_id]) {
-              orgMap[org.parent_id].children.push(orgMap[org.id]);
-            } else {
-              roots.push(orgMap[org.id]);
-            }
-          });
-
-          return new Response(JSON.stringify(roots), {
-            status: 200,
-            headers,
-          });
-        } catch (error) {
-          console.error("Org chart error:", error);
-          return new Response(JSON.stringify({ error: error.message }), {
-            status: 500,
-            headers,
-          });
-        }
+        orgMap[pos.organization_id].positions.push({
+          id: pos.id,
+          position_code: pos.position_code,
+          position_title: pos.position_title,
+          position_level: pos.position_level,
+          position_order: pos.position_order,
+          is_primary: pos.is_primary,
+          assigned_person: assigned
+            ? {
+                person_id: assigned.person_id,
+                full_name: assigned.full_name,
+                national_id: assigned.national_id,
+                person_code: assigned.person_code,
+                mobile: assigned.mobile,
+              }
+            : null,
+        });
       }
+    });
+
+    // 👇 جدید: تخصیص افراد به سازمان‌ها
+    assignments.results.forEach((a) => {
+      if (orgMap[a.organization_id] && a.person_id && a.full_name) {
+        orgMap[a.organization_id].persons.push({
+          id: a.person_id,
+          full_name: a.full_name,
+          national_id: a.national_id,
+          person_code: a.person_code,
+          person_type: a.person_type,
+          mobile: a.mobile,
+          role: a.role,                       // عنوان نقش (متن آزاد)
+          position_id: a.position_id,
+          position_title: a.assigned_position_title,  // عنوان پست (اگر باشد)
+          is_primary: !!a.is_primary,
+          has_position: !!a.position_id,      // آیا به پست وصل است؟
+          po_id: a.po_id,                     // شناسه اتصال (برای ویرایش)
+        });
+      }
+    });
+
+    // ساخت درخت
+    orgs.results.forEach((org) => {
+      if (org.parent_id && orgMap[org.parent_id]) {
+        orgMap[org.parent_id].children.push(orgMap[org.id]);
+      } else {
+        roots.push(orgMap[org.id]);
+      }
+    });
+
+    return new Response(JSON.stringify(roots), {
+      status: 200,
+      headers,
+    });
+  } catch (error) {
+    console.error("Org chart error:", error);
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers,
+    });
+  }
+}
 
       // ============================================
       // PUT: اتصال شخص به پست خاص
@@ -12251,247 +12302,231 @@ if (url.pathname.match(/^\/api\/dependents\/\d+\/approve$/) && request.method ==
         }
       }
 
-      // ============================================
-      // POST: ایمپورت فایل اکسل مستقیم
-      // ============================================
+// ============================================
+// POST: ایمپورت فایل اکسل مستقیم (منابع و مصارف اقتصادی)
+// ============================================
+if (
+  url.pathname === "/api/base-data/import-excel" &&
+  request.method === "POST"
+) {
+  try {
+    const authHeader = request.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: "احراز هویت لازم است" }),
+        { status: 401, headers },
+      );
+    }
+
+    const token = authHeader.replace("Bearer ", "");
+    const userData = await verifyToken(token, env.JWT_SECRET);
+
+    if (!userData || !["admin", "manager"].includes(userData.role)) {
+      return new Response(JSON.stringify({ error: "دسترسی غیرمجاز" }), {
+        status: 403,
+        headers,
+      });
+    }
+
+    const formData = await request.formData();
+    const file = formData.get("file");
+    const section = formData.get("section");
+    const type = formData.get("type"); // 'resource' یا 'expense'
+
+    if (!file || !section || !type) {
+      return new Response(
+        JSON.stringify({ error: "فایل یا اطلاعات ناقص است" }),
+        { status: 400, headers },
+      );
+    }
+
+    const arrayBuffer = await file.arrayBuffer();
+    const workbook = XLSX.read(arrayBuffer, { type: "array" });
+
+    // اعتبارسنجی ۱: وجود شیت
+    if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+      return new Response(
+        JSON.stringify({ error: "فایل اکسل خالی است یا معتبر نیست." }),
+        { status: 400, headers },
+      );
+    }
+
+    // اعتبارسنجی ۲: انتخاب شیت‌های مرتبط با نوع
+    const keyword = type === "resource" ? "منابع" : "مصارف";
+    const sheetsToRead = workbook.SheetNames.filter((n) => n.includes(keyword));
+
+    if (sheetsToRead.length === 0) {
+      return new Response(
+        JSON.stringify({
+          error: `هیچ شیتی با کلمه «${keyword}» در فایل پیدا نشد. لطفاً از فایل نمونه استفاده کنید.`,
+        }),
+        { status: 400, headers },
+      );
+    }
+
+    // اعتبارسنجی ۳: ساختار حداقل ۲ ستون
+    for (const sheetName of sheetsToRead) {
+      const ws = workbook.Sheets[sheetName];
+      const testRows = XLSX.utils.sheet_to_json(ws, { header: 1 });
       if (
-        url.pathname === "/api/base-data/import-excel" &&
-        request.method === "POST"
+        !testRows ||
+        testRows.length < 2 ||
+        !testRows[0] ||
+        testRows[0].length < 2
       ) {
-        try {
-          const authHeader = request.headers.get("Authorization");
-          if (!authHeader) {
-            return new Response(
-              JSON.stringify({ error: "احراز هویت لازم است" }),
-              { status: 401, headers },
-            );
-          }
-
-          const token = authHeader.replace("Bearer ", "");
-          const userData = await verifyToken(token, env.JWT_SECRET);
-
-          if (!userData || !["admin", "manager"].includes(userData.role)) {
-            return new Response(JSON.stringify({ error: "دسترسی غیرمجاز" }), {
-              status: 403,
-              headers,
-            });
-          }
-
-          const formData = await request.formData();
-          const file = formData.get("file");
-          const section = formData.get("section");
-          const type = formData.get("type"); // 'resource' یا 'expense'
-
-          if (!file || !section || !type) {
-            return new Response(
-              JSON.stringify({ error: "فایل یا اطلاعات ناقص است" }),
-              { status: 400, headers },
-            );
-          }
-
-          const arrayBuffer = await file.arrayBuffer();
-          const workbook = XLSX.read(arrayBuffer, { type: "array" });
-
-          // ✅ اعتبارسنجی ۱: آیا فایل شیت داره؟
-          if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
-            return new Response(
-              JSON.stringify({ error: "فایل اکسل خالی است یا معتبر نیست." }),
-              { status: 400, headers },
-            );
-          }
-
-          // ✅ اعتبارسنجی ۲: آیا شیت متناسب با نوع پیدا میشه؟
-          let sheetsToRead = [];
-          if (type === "resource") {
-            sheetsToRead = workbook.SheetNames.filter((n) =>
-              n.includes("منابع"),
-            );
-          } else {
-            sheetsToRead = workbook.SheetNames.filter((n) =>
-              n.includes("مصارف"),
-            );
-          }
-
-          if (sheetsToRead.length === 0) {
-            return new Response(
-              JSON.stringify({
-                error: `هیچ شیتی با کلمه «${type === "resource" ? "منابع" : "مصارف"
-                  }» در فایل پیدا نشد. لطفاً از فایل نمونه استفاده کنید.`,
-              }),
-              { status: 400, headers },
-            );
-          }
-
-          // ✅ اعتبارسنجی ۳: آیا شیت‌ها ساختار درست (۲ ستون) دارن؟
-          for (const sheetName of sheetsToRead) {
-            const ws = workbook.Sheets[sheetName];
-            const testRows = XLSX.utils.sheet_to_json(ws, { header: 1 });
-            if (
-              !testRows ||
-              testRows.length < 2 ||
-              !testRows[0] ||
-              testRows[0].length < 2
-            ) {
-              return new Response(
-                JSON.stringify({
-                  error: `ساختار شیت «${sheetName}» نامعتبر است. ستون‌ها باید شامل «کد طبقه‌بندی» و «عنوان» باشند.`,
-                }),
-                { status: 400, headers },
-              );
-            }
-          }
-
-          // استخراج داده‌ها
-          let rawItems = [];
-          for (const sheetName of sheetsToRead) {
-            const ws = workbook.Sheets[sheetName];
-            const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
-
-            for (let i = 1; i < rows.length; i++) {
-              const row = rows[i];
-              if (row && row.length >= 2 && row[0] && row[1]) {
-                let code = row[0].toString().trim();
-                if (
-                  code.includes("جمع") ||
-                  code === "" ||
-                  isNaN(parseInt(toEnglishNumbers(code)))
-                )
-                  continue;
-
-                code = toEnglishNumbers(code);
-                const title = row[1].toString().trim();
-                if (code !== "" && title !== "") {
-                  rawItems.push({ code, title });
-                }
-              }
-            }
-          }
-
-          if (rawItems.length === 0) {
-            return new Response(
-              JSON.stringify({ error: "هیچ داده معتبری در فایل یافت نشد" }),
-              { status: 400, headers },
-            );
-          }
-
-          const nowShamsi = toShamsi(new Date());
-
-          // مرتب‌سازی بر اساس طول کد
-          rawItems.sort((a, b) => a.code.length - b.code.length);
-
-          // پاک کردن داده‌های قبلی
-          await env.DB.prepare(
-            "DELETE FROM base_data WHERE section = ? AND type = ?",
-          )
-            .bind(section, type)
-            .run();
-
-          let insertedCount = 0;
-          const insertedNodes = {};
-          const siblingCounters = {};
-
-          for (const item of rawItems) {
-            let parentId = null;
-            let parentLevel = -1;
-            let parentCode = "";
-
-            // پیدا کردن والد بر اساس پیشوند عددی
-            let bestMatchCode = "";
-            let bestMatchLength = 0;
-
-            for (const existingExcelCode in insertedNodes) {
-              let commonLength = 0;
-              const minLength = Math.min(
-                item.code.length,
-                existingExcelCode.length,
-              );
-
-              for (let i = 0; i < minLength; i++) {
-                if (item.code[i] === existingExcelCode[i]) {
-                  commonLength++;
-                } else {
-                  break;
-                }
-              }
-
-              if (commonLength > 0 && commonLength < item.code.length) {
-                if (commonLength > bestMatchLength) {
-                  bestMatchLength = commonLength;
-                  bestMatchCode = existingExcelCode;
-                }
-              }
-            }
-
-            if (bestMatchCode) {
-              parentId = insertedNodes[bestMatchCode].id;
-              parentLevel = insertedNodes[bestMatchCode].level;
-              parentCode = insertedNodes[bestMatchCode].code;
-            }
-
-            let level = parentLevel === -1 ? 0 : parentLevel + 1;
-            let levelName = "گروه";
-            if (level === 0) levelName = "گروه";
-            else if (level === 1) levelName = "سرفصل";
-            else if (level === 2) levelName = "بند";
-            else if (level === 3) levelName = "جزء";
-
-            let newCode = "";
-
-            if (level === 0) {
-              const key = "ROOT_" + type;
-              if (!siblingCounters[key]) siblingCounters[key] = 1;
-              newCode = siblingCounters[key].toString().padStart(3, "0");
-              siblingCounters[key]++;
-            } else {
-              const key = parentId;
-              if (!siblingCounters[key]) siblingCounters[key] = 1;
-              newCode =
-                parentCode + siblingCounters[key].toString().padStart(3, "0");
-              siblingCounters[key]++;
-            }
-
-            const result = await env.DB.prepare(
-              `
-                  INSERT INTO base_data 
-                  (section, type, code, title, parent_id, level, level_name, digit_count, extra_data, created_at_shamsi, updated_at_shamsi)
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-              `,
-            )
-              .bind(
-                section,
-                type,
-                newCode,
-                item.title,
-                parentId,
-                level,
-                levelName,
-                3,
-                JSON.stringify({ original_excel_code: item.code }),
-                nowShamsi,
-                nowShamsi,
-              )
-              .run();
-
-            insertedNodes[item.code] = {
-              id: result.meta.last_row_id,
-              level: level,
-              code: newCode,
-            };
-            insertedCount++;
-          }
-
-          return new Response(
-            JSON.stringify({ success: true, count: insertedCount }),
-            { status: 200, headers },
-          );
-        } catch (error) {
-          console.error("Import error:", error);
-          return new Response(JSON.stringify({ error: error.message }), {
-            status: 500,
-            headers,
-          });
-        }
+        return new Response(
+          JSON.stringify({
+            error: `ساختار شیت «${sheetName}» نامعتبر است. ستون‌ها باید شامل «کد طبقه‌بندی» و «عنوان» باشند.`,
+          }),
+          { status: 400, headers },
+        );
       }
+    }
+
+    // استخراج ردیف‌های معتبر (فیلتر کردن سطرهای «جمع» و غیرعددی)
+    const rawItems = [];
+    for (const sheetName of sheetsToRead) {
+      const ws = workbook.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1 });
+
+
+      console.log("=== DEBUG ===");
+console.log("rows.length:", rows.length);
+console.log("first 10 rows:", JSON.stringify(rows.slice(0, 10)));
+console.log("row[0] samples:", rows.slice(0, 30).map(r => r && r[0]));
+console.log("row[4] samples:", rows.slice(0, 30).map(r => r && r[4]));
+
+      for (let i = 1; i < rows.length; i++) {
+        const row = rows[i];
+        if (!row || row.length < 2 || row[0] === undefined || row[0] === null || !row[1]) {
+          continue;
+        }
+
+        const rawCodeStr = toEnglishNumbers(row[0].toString()).trim();
+        const title = row[1].toString().trim();
+
+        if (
+          !rawCodeStr ||
+          rawCodeStr.includes("جمع") ||
+          title.startsWith("جمع") ||
+          !/^\d+$/.test(rawCodeStr) ||
+          !title
+        ) {
+          continue;
+        }
+
+        rawItems.push({
+          code: rawCodeStr.padStart(6, "0"),
+          title,
+        });
+      }
+    }
+
+    if (rawItems.length === 0) {
+      return new Response(
+        JSON.stringify({ error: "هیچ داده معتبری در فایل یافت نشد" }),
+        { status: 400, headers },
+      );
+    }
+
+    // توابع الگوی ۴ سطحی رسمی:
+    // سطح ۱: X00000
+    // سطح ۲: XX0000
+    // سطح ۳: XXXX00
+    // سطح ۴: XXXXXX
+    const getLevel = (code) => {
+      const c = String(code).trim().padStart(6, "0");
+      if (c.endsWith("00000")) return 1;
+      if (c.endsWith("0000"))  return 2;
+      if (c.endsWith("00"))    return 3;
+      return 4;
+    };
+
+    const getParentCode = (code) => {
+      const c = String(code).trim().padStart(6, "0");
+      const lvl = getLevel(c);
+      if (lvl === 1) return null;
+      if (lvl === 2) return c[0] + "00000";
+      if (lvl === 3) return c.slice(0, 2) + "0000";
+      if (lvl === 4) return c.slice(0, 4) + "00";
+      return null;
+    };
+
+    const LEVEL_NAMES = {
+      1: "گروه",
+      2: "سرفصل",
+      3: "بند",
+      4: "جزء",
+    };
+
+    // حذف موارد تکراری با حفظ ترتیب و مرتب‌سازی صعودی کد ۶ رقمی
+    const uniqueByCode = new Map();
+    for (const item of rawItems) {
+      if (/^\d{6}$/.test(item.code) && !uniqueByCode.has(item.code)) {
+        uniqueByCode.set(item.code, item);
+      }
+    }
+
+    const sortedRows = Array.from(uniqueByCode.values()).sort((a, b) =>
+      a.code.localeCompare(b.code),
+    );
+
+    const nowShamsi = toShamsi(new Date());
+
+    // پاک کردن داده‌های قبلی همین بخش و نوع
+    await env.DB.prepare(
+      "DELETE FROM base_data WHERE section = ? AND type = ?",
+    )
+      .bind(section, type)
+      .run();
+
+    const codeToId = new Map();
+    let insertedCount = 0;
+
+    for (let idx = 0; idx < sortedRows.length; idx++) {
+      const row = sortedRows[idx];
+      const level = getLevel(row.code);
+      const parentCode = getParentCode(row.code);
+      const parentId = parentCode ? (codeToId.get(parentCode) ?? null) : null;
+      const levelName = LEVEL_NAMES[level] || null;
+
+      const result = await env.DB.prepare(
+        `INSERT INTO base_data
+         (section, type, code, title, parent_id, level, level_name, digit_count, extra_data, is_active, sort_order, created_at_shamsi, updated_at_shamsi)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+      )
+        .bind(
+          section,
+          type,
+          row.code,
+          row.title,
+          parentId,
+          level,
+          levelName,
+          6,
+          JSON.stringify({ imported_from: "excel" }),
+          idx,
+          nowShamsi,
+          nowShamsi,
+        )
+        .run();
+
+      codeToId.set(row.code, result.meta.last_row_id);
+      insertedCount++;
+    }
+
+    return new Response(
+      JSON.stringify({ success: true, count: insertedCount }),
+      { status: 200, headers },
+    );
+  } catch (error) {
+    console.error("Import error:", error);
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers,
+    });
+  }
+}
 
       // ============================================
       // POST: ایمپورت اکسل عملیاتی (۳ شیت: تملک سرمایه‌ای + تملک مالی + خدمت)
@@ -12930,8 +12965,8 @@ if (url.pathname.match(/^\/api\/dependents\/\d+\/approve$/) && request.method ==
         }
       }
 
-      // ============================================
-      // POST: ایمپورت اکسل فعالیت‌ها (زیر خدمت‌های موجود)
+// ============================================
+      // POST: ایمپورت اکسل فعالیت‌ها (بر اساس تطبیق ۵ رقم اول کد)
       // ============================================
       if (url.pathname === "/api/base-data/import-activities-excel" && request.method === "POST") {
         try {
@@ -12968,135 +13003,128 @@ if (url.pathname.match(/^\/api\/dependents\/\d+\/approve$/) && request.method ==
             return new Response(JSON.stringify({ error: "شیت خالی است" }), { status: 400, headers });
           }
 
-          // ============================================
-          // استخراج فقط فعالیت‌ها (کد ۸ رقمی)
-          // ============================================
           const activityItems = [];
 
-          for (let i = 0; i < rows.length; i++) {
-            const row = rows[i];
-            if (!row || row.length < 5) continue;
+  let currentServiceCode = null;
 
-            const codeRaw = row[0];
-            const programTitle = row[2] ? row[2].toString().trim() : "";
-            const serviceTitle = row[3] ? row[3].toString().trim() : "";
-            const activityTitle = row[4] ? row[4].toString().trim() : "";
+for (let i = 0; i < rows.length; i++) {
+  const row = rows[i];
+  if (!row || row.length < 1) continue;
 
-            if (!codeRaw) continue;
+  const codeRaw = row[0];
+  if (!codeRaw) continue;
 
-            let code = codeRaw.toString().trim();
-            code = toEnglishNumbers(code);
+  let code = toEnglishNumbers(codeRaw.toString().trim());
+  if (!/^\d+$/.test(code)) continue;
 
-            if (!/^\d+$/.test(code)) continue;
+  // ردیف خدمت (۵ رقمی): ذخیره کن
+  if (code.length === 5) {
+    currentServiceCode = code;
+    continue;
+  }
 
-            // فقط فعالیت‌ها: کد ۸ رقمی
-            if (code.length === 8) {
-              // عنوان فعالیت از ستون E (اگه نبود، ستون B)
-              let title = activityTitle;
-              if (!title && row[1]) title = row[1].toString().trim();
-              
-              if (!title) continue;
-              if (title.includes("جمع")) continue;
+  // ردیف فعالیت (۷ یا ۸ رقمی)
+  if (code.length >= 7) {
+    const activityTitle = row[4] ? row[4].toString().trim() : "";
+    let title = activityTitle;
+    if (!title && row[1]) title = row[1].toString().trim();
 
-              // کد خدمت والد = ۵ رقم اول
-              const parentServiceExcelCode = code.substring(0, 5);
+    if (!title) continue;
+    if (title.includes("جمع")) continue;
+    if (!currentServiceCode) continue;
 
-              activityItems.push({
-                code,
-                title,
-                parentServiceExcelCode,
-              });
-            }
-          }
+    activityItems.push({
+      code,
+      title,
+      excelServiceCode: currentServiceCode,
+    });
+  }
+}
 
-          if (activityItems.length === 0) {
-            return new Response(JSON.stringify({ error: "هیچ فعالیتی (کد ۸ رقمی) در فایل یافت نشد" }), { status: 400, headers });
-          }
+
+console.log("activityItems.length:", activityItems.length);
+console.log("currentServiceCode final:", currentServiceCode);
+console.log("first 3 activityItems:", JSON.stringify(activityItems.slice(0, 3)));
+
+ if (activityItems.length === 0) {
+  return new Response(JSON.stringify({
+    error: "هیچ فعالیتی یافت نشد",
+    debug: {
+      rowsCount: rows.length,
+      first15Rows: rows.slice(0, 15),
+      col0: rows.slice(0, 30).map(r => r && r[0]),
+      col4: rows.slice(0, 30).map(r => r && r[4]),
+      currentServiceCode,
+      activityItemsCount: activityItems.length,
+    }
+  }, null, 2), { status: 400, headers });
+}
 
           const nowShamsi = toShamsi(new Date());
-
-          // ============================================
-          // برای هر فعالیت: پیدا کردن خدمت والد
-          // ============================================
           const pendingStmts = [];
           let totalCount = 0;
           let notFoundCount = 0;
           const notFoundCodes = [];
 
-          // کش برای خدمت‌ها (برای جلوگیری از کوئری تکراری)
           const serviceCache = {};
-          // شمارنده کد بعدی برای هر خدمت
-          const activityCounters = {};
 
-          for (const item of activityItems) {
-            const serviceExcelCode = item.parentServiceExcelCode;
+for (const item of activityItems) {
+  const cacheKey = item.excelServiceCode;
 
-            // چک کش
-            let parentService = serviceCache[serviceExcelCode];
+  let parentService = serviceCache[cacheKey];
 
-            if (parentService === undefined) {
-              // از دیتابیس بپرس
-              parentService = await env.DB.prepare(
-                `SELECT id, code FROM base_data 
-                 WHERE section = 'operational' 
-                   AND type = 'service'
-                   AND json_extract(extra_data, '$.original_excel_code') = ?
-                 LIMIT 1`
-              ).bind(serviceExcelCode).first();
+  if (parentService === undefined) {
+    parentService = null;
+    const candidates = findParentServiceCandidates(item.excelServiceCode);
 
-              serviceCache[serviceExcelCode] = parentService; // null یا آبجکت
-            }
+    for (const cand of candidates) {
+      const found = await env.DB.prepare(
+        `SELECT id, code FROM base_data 
+         WHERE section = 'operational' 
+           AND type = 'service'
+           AND code = ?
+         LIMIT 1`
+      ).bind(cand).first();
 
-            if (!parentService) {
-              console.warn(`خدمت والد برای ${item.code} (کد خدمت: ${serviceExcelCode}) یافت نشد`);
-              notFoundCount++;
-              if (notFoundCodes.length < 10) notFoundCodes.push(serviceExcelCode);
-              continue;
-            }
+      if (found) {
+        parentService = found;
+        break;
+      }
+    }
 
-            // کد بعدی فعالیت
-            if (activityCounters[parentService.id] === undefined) {
-              const lastActivity = await env.DB.prepare(
-                `SELECT code FROM base_data 
-                 WHERE parent_id = ? AND type = 'activity' 
-                 ORDER BY code DESC LIMIT 1`
-              ).bind(parentService.id).first();
+    serviceCache[cacheKey] = parentService;
+  }
 
-              if (lastActivity) {
-                const suffix = lastActivity.code.substring(parentService.code.length);
-                activityCounters[parentService.id] = parseInt(suffix, 10) || 0;
-              } else {
-                activityCounters[parentService.id] = 0;
-              }
-            }
+  if (!parentService) {
+    notFoundCount++;
+    if (notFoundCodes.length < 10) {
+      notFoundCodes.push(item.code);
+    }
+    continue;
+  }
 
-            activityCounters[parentService.id]++;
-            const nextCode = parentService.code + String(activityCounters[parentService.id]).padStart(3, "0");
+  const stmt = env.DB.prepare(
+    `INSERT INTO base_data 
+     (section, type, code, title, parent_id, level, level_name, digit_count, extra_data, created_at_shamsi, updated_at_shamsi)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).bind(
+    "operational",
+    "activity",
+    item.code,
+    item.title,
+    parentService.id,
+    3,
+    "فعالیت",
+    item.code.length,
+    JSON.stringify({ original_excel_code: item.code }),
+    nowShamsi,
+    nowShamsi
+  );
 
-            const stmt = env.DB.prepare(
-              `INSERT INTO base_data 
-               (section, type, code, title, parent_id, level, level_name, digit_count, extra_data, created_at_shamsi, updated_at_shamsi)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-            ).bind(
-              "operational",
-              "activity",
-              nextCode,
-              item.title,
-              parentService.id,
-              3,
-              "فعالیت",
-              3,
-              JSON.stringify({ original_excel_code: item.code }),
-              nowShamsi,
-              nowShamsi
-            );
+  pendingStmts.push(stmt);
+}
 
-            pendingStmts.push(stmt);
-          }
-
-          // ============================================
-          // اجرای batch
-          // ============================================
+          // اجرای batch برای سرعت بالا
           const BATCH_SIZE = 50;
           for (let i = 0; i < pendingStmts.length; i += BATCH_SIZE) {
             const chunk = pendingStmts.slice(i, i + BATCH_SIZE);

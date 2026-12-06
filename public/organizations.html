@@ -569,7 +569,7 @@
       let orgChartInstance = null;
       let currentFilteredData = null;
       let currentIsFiltered = false;
-
+let personsDisplayLimit = 5;
       // ============================================
       // توابع کمکی
       // ============================================
@@ -1002,28 +1002,30 @@ function renderChart() {
         return;
     }
 
-    const flatData = [];
+    const flatDataArr = [];
     const VIRTUAL_ROOT_ID = 'root';
 
-    flatData.push({
+    flatDataArr.push({
         id: VIRTUAL_ROOT_ID,
         parentId: null,
         title: '',
         code: '',
         level: -1,
         positions: [],
+        persons: [],
         _isVirtual: true
     });
 
     function flatten(nodes, parentId) {
         nodes.forEach(node => {
-            flatData.push({
+            flatDataArr.push({
                 id: node.id,
                 parentId: parentId,
                 title: node.title,
                 code: node.code,
                 level: node.level,
-                positions: node.positions || []
+                positions: node.positions || [],
+                persons: node.persons || []   // 👈 جدید
             });
             if (node.children && node.children.length > 0) {
                 flatten(node.children, node.id);
@@ -1033,44 +1035,58 @@ function renderChart() {
 
     flatten(chartData, VIRTUAL_ROOT_ID);
 
+    // ============================================
+    // محاسبه ارتفاع کارت بر اساس محتوا
+    // ============================================
+    function calcNodeHeight(d) {
+        if (d.data._isVirtual) return 50;
+
+        const positionsCount = (d.data.positions || []).length;
+
+        // فقط افرادی که پست ندارند (تا با پست‌ها تکرار نشوند)
+        const uniquePersons = (d.data.persons || []).filter(p => !p.has_position);
+        const shownPersons = Math.min(uniquePersons.length, personsDisplayLimit);
+        const hasMorePersons = uniquePersons.length > personsDisplayLimit;
+
+        let h = 70;                          // پایه (عنوان + کد)
+        h += positionsCount * 22;            // هر پست
+        if (shownPersons > 0) {
+            h += 22;                         // هدر «افراد»
+            h += shownPersons * 22;          // هر فرد
+            if (hasMorePersons) h += 22;     // «و X نفر دیگر»
+        }
+        h += 24;                             // padding
+        return Math.max(h, 100);
+    }
+
     orgChartInstance = new d3.OrgChart()
         .container(container)
-        .data(flatData)
+        .data(flatDataArr)
         .nodeId(d => d.id)
         .parentNodeId(d => d.parentId)
         .childrenMargin(() => 80)
         .neighbourMargin(() => 60)
         .siblingsMargin(() => 30)
-        // 👇 خطوط اتصال پررنگ‌تر
-        .linkUpdate(function(d) {
+        .linkUpdate(function() {
             d3.select(this)
-                .attr('stroke', '#9ca3af') // رنگ خاکستری پررنگ‌تر
-                .attr('stroke-width', 2.5); // ضخامت ۲.۵ پیکسل
+                .attr('stroke', '#9ca3af')
+                .attr('stroke-width', 2.5);
         })
-        .nodeHeight(d => d.data._isVirtual ? 50 : 140)
-        .nodeWidth(d => d.data._isVirtual ? 50 : 260)
-        .buttonContent(({ node, state }) => {
+        .nodeHeight(calcNodeHeight)
+        .nodeWidth(d => d.data._isVirtual ? 50 : 280)
+        .buttonContent(({ node }) => {
             const count = node.data._directSubordinates;
             if (!count) return '';
-            
             const faCount = toPersianNum(count);
             const isExpanded = !!node.children;
-
             return `
                 <div style="
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    border: 1px solid #E4E2E9;
-                    border-radius: 12px;
-                    padding: 2px 8px;
-                    font-size: 11px;
-                    background-color: white;
-                    color: #716E7B;
-                    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+                    display: flex; align-items: center; justify-content: center;
+                    border: 1px solid #E4E2E9; border-radius: 12px;
+                    padding: 2px 8px; font-size: 11px; background-color: white;
+                    color: #716E7B; box-shadow: 0 2px 4px rgba(0,0,0,0.1);
                     font-family: 'Vazirmatn', Tahoma, sans-serif;
-                    gap: 4px;
-                    direction: ltr;
+                    gap: 4px; direction: ltr;
                 ">
                     <span>${isExpanded ? '−' : '+'}</span>
                     <span>${faCount}</span>
@@ -1083,34 +1099,99 @@ function renderChart() {
             if (data._isVirtual) {
                 return `
                     <div style="
-                        display: flex;
-                        align-items: center;
-                        justify-content: center;
-                        width: 50px;
-                        height: 50px;
+                        display: flex; align-items: center; justify-content: center;
+                        width: 50px; height: 50px;
                         background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                        border-radius: 50%;
-                        color: white;
-                        font-size: 24px;
+                        border-radius: 50%; color: white; font-size: 24px;
                         box-shadow: 0 4px 12px rgba(102,126,234,0.4);
                         border: 2px solid white;
+                    ">🏛️</div>
+                `;
+            }
+
+            // ===== پست‌ها =====
+            let positionsHtml = '';
+            if (data.positions.length > 0) {
+                positionsHtml = data.positions.map(p => {
+                    const personName = p.assigned_person ? p.assigned_person.full_name : 'تعیین نشده';
+                    const isUnassigned = !p.assigned_person;
+                    return `
+                        <div style="
+                            font-size: 11px; color: #555;
+                            margin-top: 3px;
+                            display: flex; justify-content: space-between;
+                            gap: 6px; align-items: center;
+                        ">
+                            <span style="color:#667eea; white-space:nowrap;">👤 ${p.position_title}</span>
+                            <span style="
+                                font-weight: ${isUnassigned ? 'normal' : 'bold'};
+                                color: ${isUnassigned ? '#fd7e14' : '#333'};
+                                text-align: left;
+                                overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+                            ">${personName}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // ===== افراد (بدون پست) =====
+            let personsHtml = '';
+            // فقط افرادی که پست ندارند تا با بخش پست‌ها تکرار نشوند
+            const uniquePersons = (data.persons || []).filter(p => !p.has_position);
+            const totalCount = (data.persons || []).length;
+
+            if (uniquePersons.length > 0) {
+                const shown = uniquePersons.slice(0, personsDisplayLimit);
+                const remaining = uniquePersons.length - shown.length;
+
+                const items = shown.map(p => {
+                    const roleLabel = p.role || 'بدون پست';
+                    const star = p.is_primary ? '<span style="color:#ffc107;">⭐</span>' : '';
+                    return `
+                        <div style="
+                            font-size: 11px; color: #555;
+                            margin-top: 2px;
+                            display: flex; justify-content: space-between;
+                            gap: 6px; align-items: center;
+                        ">
+                            <span style="
+                                overflow: hidden; text-overflow: ellipsis;
+                                white-space: nowrap; flex: 1;
+                            ">${star} ${p.full_name}</span>
+                            <span style="
+                                font-size: 10px; color: #17a2b8;
+                                background: #e7f3ff;
+                                padding: 1px 6px; border-radius: 8px;
+                                white-space: nowrap;
+                            ">${roleLabel}</span>
+                        </div>
+                    `;
+                }).join('');
+
+                const moreHtml = remaining > 0
+                    ? `<div style="
+                            font-size: 10px; color: #667eea;
+                            margin-top: 3px; text-align: center;
+                            background: #f0f2ff; border-radius: 6px; padding: 2px;
+                        ">و ${toPersianNum(remaining)} نفر دیگر...</div>`
+                    : '';
+
+                personsHtml = `
+                    <div style="
+                        margin-top: 8px; padding-top: 6px;
+                        border-top: 1px dashed #d0d7de;
                     ">
-                        🏛️
+                        <div style="
+                            font-size: 10px; font-weight: bold;
+                            color: #28a745; margin-bottom: 3px;
+                        ">👥 افراد (${toPersianNum(totalCount)}):</div>
+                        ${items}
+                        ${moreHtml}
                     </div>
                 `;
             }
 
-            let positionsHtml = '';
-            if (data.positions.length > 0) {
-                positionsHtml = data.positions.map(p => {
-                    const person = p.assigned_person ? p.assigned_person.full_name : 'تعیین نشده';
-                    return `<div style="font-size: 11px; color: #666; margin-top: 4px; display: flex; justify-content: space-between; border-top: 1px dashed #eee; padding-top: 4px;">
-                                <span>👤 ${p.position_title}</span>
-                                <span style="font-weight: bold;">${person}</span>
-                            </div>`;
-                }).join('');
-            }
-
+            // ===== رنگ‌بندی سطح =====
             let bgColor = 'white';
             let borderColor = '#17a2b8';
             if (data.level === 0) { bgColor = '#f0f2ff'; borderColor = '#667eea'; }
@@ -1121,19 +1202,23 @@ function renderChart() {
                     background: ${bgColor};
                     border: 2px solid ${borderColor};
                     border-radius: 12px;
-                    padding: 12px;
-                    width: 260px;
-                    min-height: 100px;
+                    padding: 10px 12px;
+                    width: 280px;
                     box-sizing: border-box;
                     box-shadow: 0 4px 12px rgba(0,0,0,0.1);
                     font-family: 'Vazirmatn', Tahoma, sans-serif;
-                    direction: rtl;
-                    text-align: right;
-                    position: relative;
+                    direction: rtl; text-align: right;
+                    position: relative; overflow: hidden;
                 ">
-                    <div style="font-weight: bold; font-size: 14px; color: #333;">${data.title}</div>
-                    <div style="font-size: 11px; color: #667eea; margin-top: 2px;">کد: ${toPersianNum(data.code || '—')}</div>
+                    <div style="
+                        font-weight: bold; font-size: 14px; color: #333;
+                        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+                    " title="${data.title}">${data.title}</div>
+                    <div style="font-size: 11px; color: #667eea; margin-top: 2px;">
+                        کد: ${toPersianNum(data.code || '—')}
+                    </div>
                     ${positionsHtml}
+                    ${personsHtml}
                 </div>
             `;
         })
@@ -1149,6 +1234,8 @@ function renderChart() {
         setTimeout(() => orgChartInstance.fit(), 300);
     }
 }
+
+
 // ============================================
       // سوئیچ نما
       // ============================================
