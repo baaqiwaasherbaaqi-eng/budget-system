@@ -21,6 +21,22 @@
     <style>
 
 
+.btn-manage-units-inline {
+    background: #17a2b8;
+    color: #fff;
+    border: none;
+    padding: 9px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: 'Vazirmatn', Tahoma, sans-serif;
+    font-size: 12px;
+    font-weight: bold;
+    white-space: nowrap;
+    transition: background .2s;
+}
+.btn-manage-units-inline:hover { background: #138496; }
+body.dark .btn-manage-units-inline { background: #138496; }
+
 /* دکمه تمام‌عرض توی مدال */
 .btn-full-width {
     width: 100%;
@@ -638,7 +654,19 @@ body.dark tbody tr.dragging {
                     </div>
                     <div class="form-group">
                         <label>واحد اندازه‌گیری</label>
-                        <select id="input-unit"><option value="">— انتخاب کنید —</option></select>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <select id="input-unit" style="flex:1;">
+                                <option value="">— انتخاب کنید —</option>
+                            </select>
+                            <button
+                                type="button"
+                                class="btn-manage-units-inline"
+                                onclick="openUnitsModal(true)"
+                                title="افزودن / حذف واحد اندازه‌گیری"
+                            >
+                                ⚙️ مدیریت
+                            </button>
+                        </div>
                     </div>
                     <div class="form-group" id="custom-unit-group" style="display:none;">
                         <label>واحد سفارشی</label>
@@ -1690,7 +1718,6 @@ async function openAddModal(parentNode) {
         : '➕ افزودن گروه اصلی';
 
     document.getElementById('input-title').value = '';
-    fillUnitOptions();
     document.getElementById('input-unit-custom').value = '';
     fillUnitSelect();
     document.getElementById('input-specs').value = '';
@@ -1749,7 +1776,7 @@ function openEditModal(node) {
         }
     } catch {}
 
-    fillUnitOptions(unit);
+    
     document.getElementById('input-unit-custom').value = unitCustom;
     fillUnitSelect(unit);
     document.getElementById('input-specs').value = specs;
@@ -2062,6 +2089,9 @@ async function addUnit() {
     const title = input.value.trim();
     if (!title) return;
 
+    // حفظ انتخاب فعلی
+    const currentUnit = document.getElementById('input-unit')?.value || null;
+
     try {
         const res = await fetch('/api/base-data', {
             method: 'POST',
@@ -2083,15 +2113,19 @@ async function addUnit() {
         input.value = '';
         await loadMeasurementUnits();
         renderUnitsList();
-        fillUnitSelect();
+        fillUnitSelect(currentUnit);   // ← حفظ انتخاب
         showToast('واحد با موفقیت اضافه شد');
     } catch (e) {
         showToast(e.message, 'error');
     }
 }
 
+
 async function deleteUnit(id) {
     if (!confirm('مطمئن هستید این واحد حذف شود؟')) return;
+
+    // حفظ انتخاب فعلی
+    const currentUnit = document.getElementById('input-unit')?.value || null;
 
     try {
         const res = await fetch(`/api/base-data/${id}`, {
@@ -2101,12 +2135,17 @@ async function deleteUnit(id) {
         if (!res.ok) throw new Error('خطا در حذف');
         await loadMeasurementUnits();
         renderUnitsList();
-        fillUnitSelect();
+
+        // اگر واحدی که حذف شد، همان انتخاب فعلی بود → انتخاب پاک شود
+        const stillExists = measurementUnits.some(u => u.title === currentUnit);
+        fillUnitSelect(stillExists ? currentUnit : null);
+
         showToast('واحد حذف شد');
     } catch (e) {
         showToast(e.message, 'error');
     }
 }
+
 
 // حذف مدال قدیمی #person-tree-modal از HTML (اختیاری)
 
@@ -2247,6 +2286,37 @@ function openPersonTreeModal() {
             };
             
             console.log('✅ TreePicker override loaded (multi mode)');
+
+
+let unitsModalReturnToMain = false;
+
+function openUnitsModal(returnToMain = false) {
+    unitsModalReturnToMain = returnToMain;
+
+    // اگر از داخل مودال اصلی باز شده، مودال اصلی را موقتاً مخفی کن
+    if (returnToMain) {
+        document.getElementById('modal-overlay').style.display = 'none';
+    }
+
+    document.getElementById('units-modal').classList.add('open');
+    renderUnitsList();
+}
+
+function closeUnitsModal() {
+    document.getElementById('units-modal').classList.remove('open');
+
+    // برگشت به مودال اصلی
+    if (unitsModalReturnToMain) {
+        unitsModalReturnToMain = false;
+        document.getElementById('modal-overlay').style.display = '';
+        // مطمئن شو مودال اصلی هنوز open است
+        // (اگر بسته شده بود، دوباره باز نکن)
+        if (!document.getElementById('modal-overlay').classList.contains('open')) {
+            document.getElementById('modal-overlay').classList.add('open');
+        }
+    }
+}
+
             </script>
 </body>
 </html>
