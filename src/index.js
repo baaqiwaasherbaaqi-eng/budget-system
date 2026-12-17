@@ -4394,6 +4394,338 @@ if (url.pathname === "/api/economic-rates" && request.method === "POST") {
 
 
 // ============================================
+// API: محله‌ها (neighborhoods) — Migration 067
+// ============================================
+
+// GET: لیست همه محله‌ها
+if (url.pathname === "/api/neighborhoods" && request.method === "GET") {
+  try {
+    const authHeader = request.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: "احراز هویت لازم است" }), {
+        status: 401,
+        headers,
+      });
+    }
+    const token = authHeader.replace("Bearer ", "");
+    const userData = await verifyToken(token, env.JWT_SECRET);
+    if (!userData) {
+      return new Response(JSON.stringify({ error: "توکن نامعتبر" }), {
+        status: 401,
+        headers,
+      });
+    }
+
+    const { results } = await env.DB.prepare(
+      `SELECT * FROM neighborhoods ORDER BY sort_order ASC, title ASC`
+    ).all();
+
+    return new Response(JSON.stringify(results || []), {
+      status: 200,
+      headers,
+    });
+  } catch (error) {
+    console.error("neighborhoods GET error:", error);
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers,
+    });
+  }
+}
+
+// GET: فقط محله‌های فعال (برای dropdown)
+if (url.pathname === "/api/neighborhoods/active" && request.method === "GET") {
+  try {
+    const authHeader = request.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: "احراز هویت لازم است" }), {
+        status: 401,
+        headers,
+      });
+    }
+    const token = authHeader.replace("Bearer ", "");
+    const userData = await verifyToken(token, env.JWT_SECRET);
+    if (!userData) {
+      return new Response(JSON.stringify({ error: "توکن نامعتبر" }), {
+        status: 401,
+        headers,
+      });
+    }
+
+    const { results } = await env.DB.prepare(
+      `SELECT id, title, code FROM neighborhoods 
+       WHERE is_active = 1 
+       ORDER BY sort_order ASC, title ASC`
+    ).all();
+
+    return new Response(JSON.stringify(results || []), {
+      status: 200,
+      headers,
+    });
+  } catch (error) {
+    console.error("neighborhoods/active error:", error);
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers,
+    });
+  }
+}
+
+// POST: افزودن محله جدید
+if (url.pathname === "/api/neighborhoods" && request.method === "POST") {
+  try {
+    const authHeader = request.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: "احراز هویت لازم است" }), {
+        status: 401,
+        headers,
+      });
+    }
+    const token = authHeader.replace("Bearer ", "");
+    const userData = await verifyToken(token, env.JWT_SECRET);
+    if (!userData || !["admin", "manager"].includes(userData.role)) {
+      return new Response(JSON.stringify({ error: "دسترسی غیرمجاز" }), {
+        status: 403,
+        headers,
+      });
+    }
+
+    const body = await request.json();
+    const { title, code, description, sort_order } = body;
+
+    if (!title || !title.trim()) {
+      return new Response(JSON.stringify({ error: "عنوان محله الزامی است" }), {
+        status: 400,
+        headers,
+      });
+    }
+
+    const exists = await env.DB.prepare(
+      `SELECT id FROM neighborhoods WHERE title = ?`
+    )
+      .bind(title.trim())
+      .first();
+
+    if (exists) {
+      return new Response(
+        JSON.stringify({ error: "این محله قبلاً ثبت شده است" }),
+        { status: 400, headers }
+      );
+    }
+
+    const result = await env.DB.prepare(
+      `INSERT INTO neighborhoods (title, code, description, sort_order, is_active)
+       VALUES (?, ?, ?, ?, 1)`
+    )
+      .bind(
+        title.trim(),
+        code ? code.trim() : null,
+        description ? description.trim() : null,
+        sort_order || 0
+      )
+      .run();
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        id: result.meta.last_row_id,
+        message: "محله اضافه شد",
+      }),
+      { status: 201, headers }
+    );
+  } catch (error) {
+    console.error("neighborhoods POST error:", error);
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers,
+    });
+  }
+}
+
+// PUT: مرتب‌سازی (باید قبل از :id بیاد)
+if (url.pathname === "/api/neighborhoods/reorder" && request.method === "PUT") {
+  try {
+    const authHeader = request.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: "احراز هویت لازم است" }), {
+        status: 401,
+        headers,
+      });
+    }
+    const token = authHeader.replace("Bearer ", "");
+    const userData = await verifyToken(token, env.JWT_SECRET);
+    if (!userData || !["admin", "manager"].includes(userData.role)) {
+      return new Response(JSON.stringify({ error: "دسترسی غیرمجاز" }), {
+        status: 403,
+        headers,
+      });
+    }
+
+    const body = await request.json();
+    const { items } = body;
+
+    if (!Array.isArray(items)) {
+      return new Response(JSON.stringify({ error: "داده نامعتبر" }), {
+        status: 400,
+        headers,
+      });
+    }
+
+    const stmts = items.map((item) =>
+      env.DB.prepare(`UPDATE neighborhoods SET sort_order = ? WHERE id = ?`).bind(
+        item.sort_order,
+        item.id
+      )
+    );
+
+    await env.DB.batch(stmts);
+
+    return new Response(
+      JSON.stringify({ success: true, message: "ترتیب ذخیره شد" }),
+      { status: 200, headers }
+    );
+  } catch (error) {
+    console.error("neighborhoods reorder error:", error);
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers,
+    });
+  }
+}
+
+// PUT: ویرایش محله
+if (
+  url.pathname.match(/^\/api\/neighborhoods\/\d+$/) &&
+  request.method === "PUT"
+) {
+  try {
+    const authHeader = request.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: "احراز هویت لازم است" }), {
+        status: 401,
+        headers,
+      });
+    }
+    const token = authHeader.replace("Bearer ", "");
+    const userData = await verifyToken(token, env.JWT_SECRET);
+    if (!userData || !["admin", "manager"].includes(userData.role)) {
+      return new Response(JSON.stringify({ error: "دسترسی غیرمجاز" }), {
+        status: 403,
+        headers,
+      });
+    }
+
+    const id = parseInt(url.pathname.split("/").pop());
+    const body = await request.json();
+    const { title, code, description, sort_order, is_active } = body;
+
+    if (!title || !title.trim()) {
+      return new Response(JSON.stringify({ error: "عنوان محله الزامی است" }), {
+        status: 400,
+        headers,
+      });
+    }
+
+    const exists = await env.DB.prepare(
+      `SELECT id FROM neighborhoods WHERE title = ? AND id != ?`
+    )
+      .bind(title.trim(), id)
+      .first();
+
+    if (exists) {
+      return new Response(
+        JSON.stringify({ error: "این محله قبلاً ثبت شده است" }),
+        { status: 400, headers }
+      );
+    }
+
+    await env.DB.prepare(
+      `UPDATE neighborhoods 
+       SET title = ?, code = ?, description = ?, sort_order = ?, 
+           is_active = ?, updated_at = datetime('now')
+       WHERE id = ?`
+    )
+      .bind(
+        title.trim(),
+        code ? code.trim() : null,
+        description ? description.trim() : null,
+        sort_order || 0,
+        is_active === 0 ? 0 : 1,
+        id
+      )
+      .run();
+
+    return new Response(
+      JSON.stringify({ success: true, message: "محله ویرایش شد" }),
+      { status: 200, headers }
+    );
+  } catch (error) {
+    console.error("neighborhoods PUT error:", error);
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers,
+    });
+  }
+}
+
+// DELETE: حذف محله
+if (
+  url.pathname.match(/^\/api\/neighborhoods\/\d+$/) &&
+  request.method === "DELETE"
+) {
+  try {
+    const authHeader = request.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: "احراز هویت لازم است" }), {
+        status: 401,
+        headers,
+      });
+    }
+    const token = authHeader.replace("Bearer ", "");
+    const userData = await verifyToken(token, env.JWT_SECRET);
+    if (!userData || !["admin", "manager"].includes(userData.role)) {
+      return new Response(JSON.stringify({ error: "دسترسی غیرمجاز" }), {
+        status: 403,
+        headers,
+      });
+    }
+
+    const id = parseInt(url.pathname.split("/").pop());
+
+    const used = await env.DB.prepare(
+      `SELECT COUNT(*) as cnt FROM budget_lines WHERE neighborhood = (
+         SELECT title FROM neighborhoods WHERE id = ?
+       )`
+    )
+      .bind(id)
+      .first();
+
+    if (used && used.cnt > 0) {
+      return new Response(
+        JSON.stringify({
+          error: `این محله در ${used.cnt} ردیف بودجه استفاده شده و قابل حذف نیست. می‌توانید آن را غیرفعال کنید.`,
+        }),
+        { status: 400, headers }
+      );
+    }
+
+    await env.DB.prepare(`DELETE FROM neighborhoods WHERE id = ?`).bind(id).run();
+
+    return new Response(
+      JSON.stringify({ success: true, message: "محله حذف شد" }),
+      { status: 200, headers }
+    );
+  } catch (error) {
+    console.error("neighborhoods DELETE error:", error);
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers,
+    });
+  }
+}
+
+
+// ============================================
 // جزئیات کالا و خدمات (goods_details + goods_persons)
 // ============================================
 

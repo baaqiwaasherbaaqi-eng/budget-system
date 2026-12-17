@@ -430,6 +430,11 @@ function renderBreadcrumb() {
       title: "اشخاص",
       parent: "/base-info.html",
     },
+    "/neighborhoods.html": {
+  icon: "📍",
+  title: "محله‌ها",
+  parent: "/base-info.html",
+},
     "/employee-profile.html": {
       icon: "📁",
       title: "پرونده پرسنلی",
@@ -618,7 +623,11 @@ function renderBreadcrumb() {
       title: "تنظیمات محاسبات",
       parent: "/base-info.html",
     },
-
+"/neighborhoods.html": {
+  icon: "📍",
+  title: "محله‌ها",
+  parent: "/base-info.html",
+},
 
     "/payroll-calculate.html": {
       icon: "🧮",
@@ -824,6 +833,7 @@ function renderTopBar() {
     "/dashboard.html": { icon: "🏠", title: "داشبورد" },
     "/base-info.html": { icon: "📂", title: "اطلاعات پایه" },
     "/persons.html": { icon: "👥", title: "اشخاص" },
+    "/neighborhoods.html": { icon: "📍", title: "محله‌ها" },
     "/budget-proposals.html": { icon: "💰", title: "بودجه پیشنهادی" },
     "/allocations.html": { icon: "💳", title: "تخصیص اعتبار" },
     "/executions.html": { icon: "💸", title: "تامین اعتبار" },

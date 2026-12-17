@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+    <head>
+        <meta charset="UTF-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+        <title>مدیریت محله‌ها</title>
+        <link rel="stylesheet" href="/sidebar.css"/>
+        <script src="/sidebar.js"></script>
+        <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet"/>
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                background: #f0f2f5;
+                margin: 0;
+                padding: 20px;
+            }
+            .container {
+                max-width: 1400px;
+                margin: 0 auto;
+            }
+
+            .header {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                padding: 20px 30px;
+                border-radius: 10px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 20px;
+                flex-wrap: wrap;
+                gap: 15px;
+            }
+            .header h1 {
+                margin: 0;
+                font-size: 20px;
+            }
+            .header a {
+                color: white;
+                text-decoration: none;
+                background: rgba(255, 255, 255, 0.2);
+                padding: 10px 20px;
+                border-radius: 5px;
+                font-size: 13px;
+            }
+
+            .toolbar {
+                background: white;
+                padding: 15px 20px;
+                border-radius: 10px;
+                margin-bottom: 20px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 15px;
+                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            }
+
+            .btn {
+                padding: 10px 20px;
+                border-radius: 6px;
+                border: none;
+                cursor: pointer;
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                font-size: 13px;
+                transition: all 0.2s;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+            .btn-primary {
+                background: #667eea;
+                color: white;
+            }
+            .btn-primary:hover {
+                background: #5a67d8;
+            }
+            .btn-success {
+                background: #28a745;
+                color: white;
+            }
+            .btn-success:hover {
+                background: #218838;
+            }
+            .btn-cancel {
+                background: #e9ecef;
+                color: #333;
+            }
+            .btn-cancel:hover {
+                background: #dee2e6;
+            }
+            .btn-danger {
+                background: #dc3545;
+                color: white;
+            }
+            .btn-danger:hover {
+                background: #c82333;
+            }
+            .btn-sm {
+                padding: 5px 10px;
+                font-size: 11px;
+            }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                background: white;
+                border-radius: 10px;
+                overflow: hidden;
+                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            }
+            th {
+                background: #f8f9fa;
+                padding: 12px;
+                text-align: right;
+                font-weight: bold;
+                color: #333;
+                border-bottom: 2px solid #e9ecef;
+                font-size: 12px;
+            }
+            td {
+                padding: 10px 12px;
+                border-bottom: 1px solid #e9ecef;
+                font-size: 13px;
+            }
+            tr:hover td {
+                background: #fafbff;
+            }
+            tr.dragging {
+                opacity: 0.5;
+                background: #e7f3ff;
+            }
+            tr.inactive td {
+                color: #999;
+                background: #f8f9fa;
+            }
+
+            .drag-handle {
+                cursor: grab;
+                color: #999;
+                font-size: 16px;
+                user-select: none;
+            }
+            .drag-handle:active {
+                cursor: grabbing;
+            }
+
+            .badge {
+                padding: 3px 10px;
+                border-radius: 12px;
+                font-size: 11px;
+            }
+            .badge-active {
+                background: #d4edda;
+                color: #155724;
+            }
+            .badge-inactive {
+                background: #f8d7da;
+                color: #721c24;
+            }
+
+            .modal-overlay {
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.5);
+                display: none;
+                align-items: center;
+                justify-content: center;
+                z-index: 1000;
+            }
+            .modal-overlay.show {
+                display: flex;
+            }
+            .modal {
+                background: white;
+                border-radius: 12px;
+                padding: 25px;
+                width: 90%;
+                max-width: 500px;
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            }
+            .modal h2 {
+                margin: 0 0 20px;
+                font-size: 18px;
+                color: #333;
+            }
+            .form-group {
+                margin-bottom: 15px;
+            }
+            .form-group label {
+                display: block;
+                font-size: 13px;
+                font-weight: bold;
+                color: #444;
+                margin-bottom: 6px;
+            }
+            .form-group input,
+            .form-group textarea {
+                width: 100%;
+                padding: 10px 12px;
+                border: 1px solid #ddd;
+                border-radius: 6px;
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                font-size: 13px;
+            }
+            .form-group input:focus,
+            .form-group textarea:focus {
+                outline: none;
+                border-color: #667eea;
+            }
+            .form-group textarea {
+                resize: vertical;
+                min-height: 70px;
+            }
+            .modal-actions {
+                display: flex;
+                justify-content: flex-end;
+                gap: 10px;
+                margin-top: 20px;
+            }
+
+            .toast {
+                position: fixed;
+                bottom: 30px;
+                left: 50%;
+                transform: translateX(-50%) translateY(100px);
+                background: #333;
+                color: white;
+                padding: 12px 24px;
+                border-radius: 8px;
+                font-size: 14px;
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+                z-index: 10002;
+                transition: transform 0.3s;
+            }
+            .toast.show {
+                transform: translateX(-50%) translateY(0);
+            }
+            .toast.success {
+                background: #28a745;
+            }
+            .toast.error {
+                background: #dc3545;
+            }
+
+            .empty-state {
+                text-align: center;
+                padding: 60px 20px;
+                color: #999;
+                background: white;
+                border-radius: 10px;
+            }
+            .empty-state .icon {
+                font-size: 50px;
+                margin-bottom: 15px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header">
+                <h1>📍 مدیریت محله‌ها</h1>
+                <a href="/base-info.html">بازگشت به اطلاعات پایه</a>
+            </div>
+
+            <div class="toolbar">
+                <div style="font-size:13px; color:#666;">
+                    محله‌های فعال در «محله هدف» صفحه بودجه پیشنهادی نمایش داده می‌شوند.
+                </div>
+                <button class="btn btn-primary" onclick="openModal()">➕ افزودن محله جدید</button>
+            </div>
+
+            <div id="table-wrap"></div>
+        </div>
+
+        <!-- Modal -->
+        <div class="modal-overlay" id="modal-overlay">
+            <div class="modal">
+                <h2 id="modal-title">افزودن محله جدید</h2>
+                <input type="hidden" id="edit-id"/>
+                <div class="form-group">
+                    <label>عنوان محله *</label>
+                    <input type="text" id="title-input" placeholder="مثلاً: محله ولیعصر"/>
+                </div>
+                <div class="form-group">
+                    <label>کد (اختیاری)</label>
+                    <input type="text" id="code-input" placeholder="مثلاً: N001"/>
+                </div>
+                <div class="form-group">
+                    <label>توضیحات (اختیاری)</label>
+                    <textarea id="desc-input" placeholder="توضیحات اختیاری..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="active-input" checked style="width:auto;"/> فعال
+                    </label>
+                </div>
+                <div class="modal-actions">
+                    <button class="btn btn-cancel" onclick="closeModal()">انصراف</button>
+                    <button class="btn btn-success" onclick="saveNeighborhood()">💾 ذخیره</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+
+        <script src="/common.js"></script>
+        <script>
+            if (!isTokenValid()) {
+                localStorage.removeItem("token");
+                localStorage.removeItem("user");
+                window.location.href = "/login.html";
+            }
+            const token = localStorage.getItem("token");
+            const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
+
+            let neighborhoods = [];
+            let draggedRow = null;
+
+            function showToast(msg, type = "success") {
+                const t = document.getElementById("toast");
+                t.textContent = msg;
+                t.className = `toast ${type} show`;
+                setTimeout(() => t.classList.remove("show"), 3000);
+            }
+
+            function escapeHtml(s) {
+                if (!s) return "";
+                return String(s).replace(
+                    /[&<>"']/g,
+                    (c) =>
+                        ({
+                            "&": "&amp;",
+                            "<": "&lt;",
+                            ">": "&gt;",
+                            '"': "&quot;",
+                            "'": "&#39;",
+                        })[c],
+                );
+            }
+
+            async function loadData() {
+                try {
+                    const res = await fetch("/api/neighborhoods", {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    neighborhoods = await res.json();
+                    renderTable();
+                } catch (e) {
+                    showToast(e.message, "error");
+                }
+            }
+
+            function renderTable() {
+                const wrap = document.getElementById("table-wrap");
+                if (neighborhoods.length === 0) {
+                    wrap.innerHTML = `<div class="empty-state"><div class="icon">📍</div><div>هنوز محله‌ای ثبت نشده</div></div>`;
+                    return;
+                }
+
+                const canEdit = ["admin", "manager"].includes(currentUser.role);
+
+                wrap.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th style="width:40px;"></th>
+              <th style="width:50px;">#</th>
+              <th>عنوان محله</th>
+              <th style="width:120px;">کد</th>
+              <th>توضیحات</th>
+              <th style="width:90px;">وضعیت</th>
+              <th style="width:140px;">عملیات</th>
+            </tr>
+          </thead>
+          <tbody id="tbody">
+            ${neighborhoods
+                            .map(
+                                (n, idx) => `
+              <tr draggable="${canEdit}" data-id="${n.id}" class="${n.is_active ? "" : "inactive"}">
+                <td class="drag-handle" title="برای جابجایی بکشید">${canEdit ? "⋮⋮" : ""}</td>
+                <td style="text-align:center;">${toPersianNumbers(idx + 1)}</td>
+                <td><b>${escapeHtml(n.title)}</b></td>
+                <td>${escapeHtml(n.code) || "—"}</td>
+                <td style="font-size:12px; color:#666;">${escapeHtml(n.description) || "—"}</td>
+                <td>
+                  <span class="badge ${n.is_active ? "badge-active" : "badge-inactive"}">
+                    ${n.is_active ? "فعال" : "غیرفعال"}
+                  </span>
+                </td>
+                <td>
+                  ${
+                                  canEdit
+                                      ? `
+                    <button class="btn btn-primary btn-sm" onclick="openModal(${n.id})" title="ویرایش">✏️</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteNeighborhood(${n.id})" title="حذف">🗑️</button>
+                  `
+                                      : "—"
+                              }
+                </td>
+              </tr>
+            `,
+                            )
+                            .join("")}
+          </tbody>
+        </table>
+      `;
+
+                if (canEdit) setupDragAndDrop();
+            }
+
+            // ============ Drag & Drop ============
+            function setupDragAndDrop() {
+                const tbody = document.getElementById("tbody");
+                if (!tbody) return;
+
+                tbody.querySelectorAll("tr").forEach((row) => {
+                    row.addEventListener("dragstart", (e) => {
+                        draggedRow = row;
+                        row.classList.add("dragging");
+                    });
+                    row.addEventListener("dragend", () => {
+                        row.classList.remove("dragging");
+                        draggedRow = null;
+                        saveOrder();
+                    });
+                    row.addEventListener("dragover", (e) => {
+                        e.preventDefault();
+                        if (!draggedRow || draggedRow === row) return;
+                        const rect = row.getBoundingClientRect();
+                        const midpoint = rect.top + rect.height / 2;
+                        if (e.clientY < midpoint) {
+                            row.parentNode.insertBefore(draggedRow, row);
+                        } else {
+                            row.parentNode.insertBefore(draggedRow, row.nextSibling);
+                        }
+                    });
+                });
+            }
+
+            async function saveOrder() {
+                const tbody = document.getElementById("tbody");
+                if (!tbody) return;
+                const rows = Array.from(tbody.querySelectorAll("tr"));
+                const items = rows.map((row, idx) => ({
+                    id: parseInt(row.dataset.id),
+                    sort_order: idx + 1,
+                }));
+
+                try {
+                    const res = await fetch("/api/neighborhoods/reorder", {
+                        method: "PUT",
+                        headers: {
+                            "Content-Type": "application/json",
+                            Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify({ items }),
+                    });
+                    if (!res.ok) throw new Error("خطا در ذخیره ترتیب");
+                    showToast("ترتیب ذخیره شد");
+                    await loadData();
+                } catch (e) {
+                    showToast(e.message, "error");
+                }
+            }
+
+            // ============ Modal ============
+            function openModal(id) {
+                const overlay = document.getElementById("modal-overlay");
+                const title = document.getElementById("modal-title");
+                const editId = document.getElementById("edit-id");
+                const titleInput = document.getElementById("title-input");
+                const codeInput = document.getElementById("code-input");
+                const descInput = document.getElementById("desc-input");
+                const activeInput = document.getElementById("active-input");
+
+                if (id) {
+                    const n = neighborhoods.find((x) => x.id === id);
+                    if (!n) return;
+                    title.textContent = "ویرایش محله";
+                    editId.value = n.id;
+                    titleInput.value = n.title || "";
+                    codeInput.value = n.code || "";
+                    descInput.value = n.description || "";
+                    activeInput.checked = n.is_active === 1;
+                } else {
+                    title.textContent = "افزودن محله جدید";
+                    editId.value = "";
+                    titleInput.value = "";
+                    codeInput.value = "";
+                    descInput.value = "";
+                    activeInput.checked = true;
+                }
+
+                overlay.classList.add("show");
+                titleInput.focus();
+            }
+
+            function closeModal() {
+                document.getElementById("modal-overlay").classList.remove("show");
+            }
+
+            async function saveNeighborhood() {
+                const editId = document.getElementById("edit-id").value;
+                const title = document.getElementById("title-input").value.trim();
+                const code = document.getElementById("code-input").value.trim();
+                const description = document.getElementById("desc-input").value.trim();
+                const is_active = document.getElementById("active-input").checked ? 1 : 0;
+
+                if (!title) {
+                    showToast("عنوان محله الزامی است", "error");
+                    return;
+                }
+
+                try {
+                    const url = editId
+                        ? `/api/neighborhoods/${editId}`
+                        : "/api/neighborhoods";
+                    const method = editId ? "PUT" : "POST";
+                    const body = editId
+                        ? { title, code, description, is_active }
+                        : { title, code, description };
+
+                    const res = await fetch(url, {
+                        method,
+                        headers: {
+                            "Content-Type": "application/json",
+                            Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify(body),
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || "خطا");
+
+                    showToast(data.message || "ذخیره شد");
+                    closeModal();
+                    await loadData();
+                } catch (e) {
+                    showToast(e.message, "error");
+                }
+            }
+
+            async function deleteNeighborhood(id) {
+                if (!confirm("آیا از حذف این محله مطمئن هستید؟")) return;
+                try {
+                    const res = await fetch(`/api/neighborhoods/${id}`, {
+                        method: "DELETE",
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || "خطا");
+                    showToast(data.message || "حذف شد");
+                    await loadData();
+                } catch (e) {
+                    showToast(e.message, "error");
+                }
+            }
+
+            // بستن مدال با کلیک بیرون
+            document.getElementById("modal-overlay").addEventListener("click", (e) => {
+                if (e.target.id === "modal-overlay") closeModal();
+            });
+
+            loadData();
+        </script>
+    </body>
+</html>

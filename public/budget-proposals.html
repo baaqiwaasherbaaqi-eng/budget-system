@@ -1,374 +1,741 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>بودجه پیشنهادی</title>
-  <link rel="stylesheet" href="/sidebar.css" />
-  <script src="/sidebar.js"></script>
-  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+  <head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>بودجه پیشنهادی</title>
+    <link rel="stylesheet" href="/sidebar.css"/>
+    <script src="/sidebar.js"></script>
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css"/>
     <script src="/lib/jquery-3.7.1.min.js"></script>
     <script src="/lib/persian-date.min.js"></script>
     <script src="/lib/persian-datepicker.min.js"></script>
     <link rel="stylesheet" href="/lib/persian-datepicker.min.css"/>
-  <style>
+    <style>
+      /* ============ Loading Overlay ============ */
+      .loading-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(4px);
+        z-index: 99999;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 20px;
+      }
+      .loading-overlay.show {
+        display: flex;
+      }
 
+      .loading-spinner {
+        width: 60px;
+        height: 60px;
+        border: 5px solid rgba(255, 255, 255, 0.3);
+        border-top-color: #fff;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
 
+      .loading-text {
+        color: white;
+        font-size: 16px;
+        font-weight: bold;
+        text-align: center;
+        line-height: 1.6;
+      }
+      .loading-text .sub {
+        font-size: 13px;
+        font-weight: normal;
+        opacity: 0.8;
+        margin-top: 8px;
+      }
 
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font-family: "Vazirmatn", Tahoma, sans-serif;
+        background: #f0f2f5;
+        margin: 0;
+        padding: 20px;
+      }
+      .container {
+        max-width: 1800px;
+        margin: 0 auto;
+      }
 
-    /* ============ Loading Overlay ============ */
-    .loading-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.6);
-      backdrop-filter: blur(4px);
-      z-index: 99999;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      flex-direction: column;
-      gap: 20px;
-    }
-    .loading-overlay.show { display: flex; }
+      .header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 20px 30px;
+        border-radius: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        gap: 15px;
+      }
+      .header h1 {
+        margin: 0;
+        font-size: 20px;
+      }
+      .header a {
+        color: white;
+        text-decoration: none;
+        background: rgba(255, 255, 255, 0.2);
+        padding: 10px 20px;
+        border-radius: 5px;
+        font-size: 13px;
+      }
 
-    .loading-spinner {
-      width: 60px;
-      height: 60px;
-      border: 5px solid rgba(255, 255, 255, 0.3);
-      border-top-color: #fff;
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
+      .toolbar {
+        background: white;
+        padding: 15px 20px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+      }
+      .toolbar-group {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .toolbar label {
+        font-size: 13px;
+        font-weight: bold;
+        color: #444;
+      }
+      .toolbar select {
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        font-family: "Vazirmatn", Tahoma, sans-serif;
+        font-size: 13px;
+        background: white;
+      }
 
-    .loading-text {
-      color: white;
-      font-size: 16px;
-      font-weight: bold;
-      text-align: center;
-      line-height: 1.6;
-    }
-    .loading-text .sub {
-      font-size: 13px;
-      font-weight: normal;
-      opacity: 0.8;
-      margin-top: 8px;
-    }
+      .btn {
+        padding: 10px 20px;
+        border-radius: 6px;
+        border: none;
+        cursor: pointer;
+        font-family: "Vazirmatn", Tahoma, sans-serif;
+        font-size: 13px;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .btn-primary {
+        background: #667eea;
+        color: white;
+      }
+      .btn-primary:hover {
+        background: #5a67d8;
+      }
+      .btn-success {
+        background: #28a745;
+        color: white;
+      }
+      .btn-success:hover {
+        background: #218838;
+      }
+      .btn-warning {
+        background: #fd7e14;
+        color: white;
+      }
+      .btn-warning:hover {
+        background: #e8690b;
+      }
+      .btn-cancel {
+        background: #e9ecef;
+        color: #333;
+      }
+      .btn-cancel:hover {
+        background: #dee2e6;
+      }
+      .btn-danger {
+        background: #dc3545;
+        color: white;
+      }
+      .btn-danger:hover {
+        background: #c82333;
+      }
+      .btn-sm {
+        padding: 5px 10px;
+        font-size: 11px;
+      }
+      .btn:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+      }
 
-    * { box-sizing: border-box; }
-    body { font-family: "Vazirmatn", Tahoma, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; }
-    .container { max-width: 1800px; margin: 0 auto; }
+      .info-banner {
+        background: #e7f3ff;
+        border-right: 4px solid #17a2b8;
+        padding: 12px 18px;
+        border-radius: 6px;
+        margin-bottom: 15px;
+        font-size: 13px;
+        color: #0c5460;
+        line-height: 1.7;
+      }
 
-    .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px 30px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px; }
-    .header h1 { margin: 0; font-size: 20px; }
-    .header a { color: white; text-decoration: none; background: rgba(255,255,255,0.2); padding: 10px 20px; border-radius: 5px; font-size: 13px; }
+      .table-wrap {
+        background: white;
+        border-radius: 10px;
+        overflow-x: auto;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+        min-width: 1750px;
+      }
+      th {
+        background: #f8f9fa;
+        padding: 10px 8px;
+        text-align: right;
+        font-weight: bold;
+        color: #333;
+        border-bottom: 2px solid #e9ecef;
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        white-space: nowrap;
+        font-size: 11px;
+      }
+      td {
+        padding: 6px;
+        border-bottom: 1px solid #e9ecef;
+        vertical-align: middle;
+      }
+      tr:hover td {
+        background: #fafbff;
+      }
+      tr.draft td {
+        background: #fff;
+      }
+      tr.submitted td {
+        background: #e7f5f8;
+      }
+      tr.manager_approved td {
+        background: #f3e8ff;
+      }
+      tr.finance_approved td {
+        background: #fff3e0;
+      }
+      tr.approved td {
+        background: #e8f5e9;
+      }
+      tr.rejected td {
+        background: #fdecea;
+      }
 
-    .toolbar { background: white; padding: 15px 20px; border-radius: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
-    .toolbar-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    .toolbar label { font-size: 13px; font-weight: bold; color: #444; }
-    .toolbar select { padding: 8px 12px; border: 1px solid #ddd; border-radius: 6px; font-family: "Vazirmatn", Tahoma, sans-serif; font-size: 13px; background: white; }
+      .cell-input {
+        width: 100%;
+        padding: 6px 8px;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        font-family: "Vazirmatn", Tahoma, sans-serif;
+        font-size: 12px;
+        background: transparent;
+      }
+      .cell-input:hover {
+        border-color: #ddd;
+        background: white;
+      }
+      .cell-input:focus {
+        outline: none;
+        border-color: #667eea;
+        background: white;
+      }
+      .cell-input[readonly] {
+        background: #f8f9fa;
+        color: #666;
+        cursor: not-allowed;
+      }
+      .cell-input.num {
+        text-align: left;
+        direction: ltr;
+      }
+      .cell-select {
+        width: 100%;
+        padding: 6px 8px;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        font-family: "Vazirmatn", Tahoma, sans-serif;
+        font-size: 12px;
+        background: transparent;
+      }
+      .cell-select:hover {
+        border-color: #ddd;
+        background: white;
+      }
+      .cell-select:focus {
+        outline: none;
+        border-color: #667eea;
+        background: white;
+      }
 
-    .btn { padding: 10px 20px; border-radius: 6px; border: none; cursor: pointer; font-family: "Vazirmatn", Tahoma, sans-serif; font-size: 13px; transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px; }
-    .btn-primary { background: #667eea; color: white; }
-    .btn-primary:hover { background: #5a67d8; }
-    .btn-success { background: #28a745; color: white; }
-    .btn-success:hover { background: #218838; }
-    .btn-warning { background: #fd7e14; color: white; }
-    .btn-warning:hover { background: #e8690b; }
-    .btn-cancel { background: #e9ecef; color: #333; }
-    .btn-cancel:hover { background: #dee2e6; }
-    .btn-danger { background: #dc3545; color: white; }
-    .btn-danger:hover { background: #c82333; }
-    .btn-sm { padding: 5px 10px; font-size: 11px; }
-    .btn:disabled { background: #ccc; cursor: not-allowed; }
+      .status-badge {
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 10px;
+        color: white;
+        white-space: nowrap;
+      }
+      .st-draft {
+        background: #6c757d;
+      }
+      .st-submitted {
+        background: #17a2b8;
+      }
+      .st-manager_approved {
+        background: #6f42c1;
+      }
+      .st-finance_approved {
+        background: #fd7e14;
+      }
+      .st-approved {
+        background: #28a745;
+      }
+      .st-rejected {
+        background: #dc3545;
+      }
 
-    .info-banner { background: #e7f3ff; border-right: 4px solid #17a2b8; padding: 12px 18px; border-radius: 6px; margin-bottom: 15px; font-size: 13px; color: #0c5460; line-height: 1.7; }
+      .auto-badge {
+        display: inline-block;
+        background: #e9ecef;
+        color: #666;
+        font-size: 9px;
+        padding: 2px 6px;
+        border-radius: 8px;
+        margin-right: 4px;
+      }
+      .edited-badge {
+        background: #fff3cd;
+        color: #856404;
+      }
 
-    .table-wrap { background: white; border-radius: 10px; overflow-x: auto; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1750px; }
-    th { background: #f8f9fa; padding: 10px 8px; text-align: right; font-weight: bold; color: #333; border-bottom: 2px solid #e9ecef; position: sticky; top: 0; z-index: 10; white-space: nowrap; font-size: 11px; }
-    td { padding: 6px; border-bottom: 1px solid #e9ecef; vertical-align: middle; }
-    tr:hover td { background: #fafbff; }
-    tr.draft td { background: #fff; }
-    tr.submitted td { background: #e7f5f8; }
-    tr.manager_approved td { background: #f3e8ff; }
-    tr.finance_approved td { background: #fff3e0; }
-    tr.approved td { background: #e8f5e9; }
-    tr.rejected td { background: #fdecea; }
+      .toast {
+        position: fixed;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%) translateY(100px);
+        background: #333;
+        color: white;
+        padding: 12px 24px;
+        border-radius: 8px;
+        font-size: 14px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        z-index: 10002;
+        transition: transform 0.3s;
+      }
+      .toast.show {
+        transform: translateX(-50%) translateY(0);
+      }
+      .toast.success {
+        background: #28a745;
+      }
+      .toast.error {
+        background: #dc3545;
+      }
+      .toast.info {
+        background: #17a2b8;
+      }
 
-    .cell-input { width: 100%; padding: 6px 8px; border: 1px solid transparent; border-radius: 4px; font-family: "Vazirmatn", Tahoma, sans-serif; font-size: 12px; background: transparent; }
-    .cell-input:hover { border-color: #ddd; background: white; }
-    .cell-input:focus { outline: none; border-color: #667eea; background: white; }
-    .cell-input[readonly] { background: #f8f9fa; color: #666; cursor: not-allowed; }
-    .cell-input.num { text-align: left; direction: ltr; }
-    .cell-select { width: 100%; padding: 6px 8px; border: 1px solid transparent; border-radius: 4px; font-family: "Vazirmatn", Tahoma, sans-serif; font-size: 12px; background: transparent; }
-    .cell-select:hover { border-color: #ddd; background: white; }
-    .cell-select:focus { outline: none; border-color: #667eea; background: white; }
+      .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #999;
+      }
+      .empty-state .icon {
+        font-size: 50px;
+        margin-bottom: 15px;
+      }
 
-    .status-badge { padding: 4px 10px; border-radius: 12px; font-size: 10px; color: white; white-space: nowrap; }
-    .st-draft { background: #6c757d; }
-    .st-submitted { background: #17a2b8; }
-    .st-manager_approved { background: #6f42c1; }
-    .st-finance_approved { background: #fd7e14; }
-    .st-approved { background: #28a745; }
-    .st-rejected { background: #dc3545; }
+      .actions-cell {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+      }
 
-    .auto-badge { display: inline-block; background: #e9ecef; color: #666; font-size: 9px; padding: 2px 6px; border-radius: 8px; margin-right: 4px; }
-    .edited-badge { background: #fff3cd; color: #856404; }
+      .summary-bar {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+        padding: 12px 20px;
+        background: white;
+        border-radius: 10px;
+        margin-bottom: 15px;
+        font-size: 12px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+      }
+      .summary-item {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+      .summary-item b {
+        color: #667eea;
+      }
 
-    .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: #333; color: white; padding: 12px 24px; border-radius: 8px; font-size: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); z-index: 10002; transition: transform 0.3s; }
-    .toast.show { transform: translateX(-50%) translateY(0); }
-    .toast.success { background: #28a745; }
-    .toast.error { background: #dc3545; }
-    .toast.info { background: #17a2b8; }
-
-    .empty-state { text-align: center; padding: 60px 20px; color: #999; }
-    .empty-state .icon { font-size: 50px; margin-bottom: 15px; }
-
-    .actions-cell { display: flex; gap: 4px; flex-wrap: wrap; }
-
-    .summary-bar { display: flex; gap: 20px; flex-wrap: wrap; padding: 12px 20px; background: white; border-radius: 10px; margin-bottom: 15px; font-size: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
-    .summary-item { display: flex; gap: 6px; align-items: center; }
-    .summary-item b { color: #667eea; }
-
-    body.dark { background: #1a202c; color: #e2e8f0; }
-    body.dark .toolbar, body.dark .table-wrap, body.dark .summary-bar { background: #2d3748; }
-    body.dark .toolbar label { color: #cbd5e0; }
-    body.dark table th { background: #374151; color: #e2e8f0; border-bottom-color: #4a5568; }
-    body.dark td { border-bottom-color: #4a5568; }
-    body.dark tr:hover td { background: #374151; }
-    body.dark .cell-input, body.dark .cell-select { color: #e2e8f0; }
-    body.dark .cell-input:hover, body.dark .cell-select:hover { background: #1a202c; }
-    body.dark .cell-input[readonly] { background: #1a202c; }
-    body.dark .info-banner { background: #1a202c; color: #90cdf4; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="header">
-      <h1>💰 بودجه پیشنهادی</h1>
-      <a href="/dashboard.html">بازگشت به داشبورد</a>
-    </div>
-
-    <div class="toolbar">
-      <div class="toolbar-group">
-        <label>سال مالی:</label>
-        <select id="fiscal-year-select" onchange="onFiscalYearChange()"></select>
-        <span style="font-size:12px; color:#666;" id="inflation-info"></span>
+      body.dark {
+        background: #1a202c;
+        color: #e2e8f0;
+      }
+      body.dark .toolbar,
+      body.dark .table-wrap,
+      body.dark .summary-bar {
+        background: #2d3748;
+      }
+      body.dark .toolbar label {
+        color: #cbd5e0;
+      }
+      body.dark table th {
+        background: #374151;
+        color: #e2e8f0;
+        border-bottom-color: #4a5568;
+      }
+      body.dark td {
+        border-bottom-color: #4a5568;
+      }
+      body.dark tr:hover td {
+        background: #374151;
+      }
+      body.dark .cell-input,
+      body.dark .cell-select {
+        color: #e2e8f0;
+      }
+      body.dark .cell-input:hover,
+      body.dark .cell-select:hover {
+        background: #1a202c;
+      }
+      body.dark .cell-input[readonly] {
+        background: #1a202c;
+      }
+      body.dark .info-banner {
+        background: #1a202c;
+        color: #90cdf4;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>💰 بودجه پیشنهادی</h1>
+        <a href="/dashboard.html">بازگشت به داشبورد</a>
       </div>
-      <div class="toolbar-group">
-        <button class="btn btn-warning" onclick="syncBudgetLines()" id="btn-sync" title="تولید/همگام‌سازی ردیف‌ها از ارتباطات اقتصادی">
-          🔄 همگام‌سازی با ارتباطات
-        </button>
-        <button class="btn btn-primary" onclick="loadBudgetLines()">🔄 بارگذاری مجدد</button>
+
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <label>سال مالی:</label>
+          <select id="fiscal-year-select" onchange="onFiscalYearChange()"></select>
+          <span style="font-size:12px; color:#666;" id="inflation-info"></span>
+        </div>
+        <div class="toolbar-group">
+          <button class="btn btn-warning" onclick="syncBudgetLines()" id="btn-sync" title="تولید/همگام‌سازی ردیف‌ها از ارتباطات اقتصادی">
+            🔄 همگام‌سازی با ارتباطات
+          </button>
+          <button class="btn btn-primary" onclick="loadBudgetLines()">🔄 بارگذاری مجدد</button>
+        </div>
+      </div>
+
+      <div class="info-banner">
+        💡 <b>راهنما:</b> ردیف‌های این جدول به صورت <b>خودکار</b> از ارتباطات «طبقه‌بندی اقتصادی» (اشخاص + کالا/خدمات + احکام + سازمان) تولید می‌شوند.
+        برای به‌روزرسانی بعد از تغییر ارتباطات، دکمه <b>🔄 همگام‌سازی</b> را بزنید.
+        فیلدهای قابل ویرایش: اولویت، زمان انجام، محله، نوع مصرف، تعداد، مبلغ واحد، مقادیر تأیید.
+      </div>
+
+      <div class="summary-bar" id="summary-bar"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 40px;">ردیف</th>
+              <th style="width: 150px;">واحد (سازمان)</th>
+              <th style="width: 220px;">شرح مصرف (هزینه)</th>
+              <th style="width: 110px;">کد عملیاتی</th>
+              <th style="width: 150px;">شرح خدمت / پروژه</th>
+              <th style="width: 70px;">اولویت (۱-۳)</th>
+              <th style="width: 115px;">زمان انجام</th>
+              <th style="width: 110px;">محله هدف</th>
+              <th style="width: 130px;">نوع مصرف</th>
+              <th style="width: 80px;">تعداد</th>
+              <th style="width: 80px;">واحد</th>
+              <th style="width: 110px;">مبلغ واحد فعلی</th>
+              <th style="width: 70px;">نرخ تورم</th>
+              <th style="width: 120px;">مبلغ واحد با تورم</th>
+              <th style="width: 130px;">مبلغ کل</th>
+              <th style="width: 90px;">تعداد تأیید</th>
+              <th style="width: 130px;">مبلغ نهایی شهرداری</th>
+              <th style="width: 120px;">مصوب ۱۴۰۵</th>
+              <th style="width: 130px;">تأیید شورا</th>
+              <th style="width: 120px;">مصوب ۱۴۰۴</th>
+              <th style="width: 100px;">وضعیت</th>
+              <th style="width: 130px;">عملیات</th>
+            </tr>
+          </thead>
+          <tbody id="table-body"></tbody>
+        </table>
       </div>
     </div>
 
-    <div class="info-banner">
-      💡 <b>راهنما:</b> ردیف‌های این جدول به صورت <b>خودکار</b> از ارتباطات «طبقه‌بندی اقتصادی» (اشخاص + کالا/خدمات + احکام + سازمان) تولید می‌شوند.
-      برای به‌روزرسانی بعد از تغییر ارتباطات، دکمه <b>🔄 همگام‌سازی</b> را بزنید.
-      فیلدهای قابل ویرایش: اولویت، زمان انجام، محله، نوع مصرف، تعداد، مبلغ واحد، مقادیر تأیید.
+
+    <div class="loading-overlay" id="loading-overlay">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">
+        ⏳ در حال پردازش...
+        <div class="sub" id="loading-sub">لطفاً صبر کنید، صفحه را نبندید</div>
+      </div>
     </div>
 
-    <div class="summary-bar" id="summary-bar"></div>
+    <div class="toast" id="toast"></div>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th style="width: 40px;">ردیف</th>
-            <th style="width: 150px;">واحد (سازمان)</th>
-            <th style="width: 220px;">شرح مصرف (هزینه)</th>
-            <th style="width: 110px;">کد عملیاتی</th>
-            <th style="width: 150px;">شرح خدمت / پروژه</th>
-            <th style="width: 70px;">اولویت (۱-۳)</th>
-            <th style="width: 115px;">زمان انجام</th>
-            <th style="width: 110px;">محله هدف</th>
-            <th style="width: 130px;">نوع مصرف</th>
-            <th style="width: 80px;">تعداد</th>
-            <th style="width: 80px;">واحد</th>
-            <th style="width: 110px;">مبلغ واحد فعلی</th>
-            <th style="width: 70px;">نرخ تورم</th>
-            <th style="width: 120px;">مبلغ واحد با تورم</th>
-            <th style="width: 130px;">مبلغ کل</th>
-            <th style="width: 90px;">تعداد تأیید</th>
-            <th style="width: 130px;">مبلغ نهایی شهرداری</th>
-            <th style="width: 120px;">مصوب ۱۴۰۵</th>
-            <th style="width: 130px;">تأیید شورا</th>
-            <th style="width: 120px;">مصوب ۱۴۰۴</th>
-            <th style="width: 100px;">وضعیت</th>
-            <th style="width: 130px;">عملیات</th>
-          </tr>
-        </thead>
-        <tbody id="table-body"></tbody>
-      </table>
-    </div>
-  </div>
-
-
-  <div class="loading-overlay" id="loading-overlay">
-    <div class="loading-spinner"></div>
-    <div class="loading-text">
-      ⏳ در حال پردازش...
-      <div class="sub" id="loading-sub">لطفاً صبر کنید، صفحه را نبندید</div>
-    </div>
-  </div>
-
-  <div class="toast" id="toast"></div>
-
-  <script src="/common.js"></script>
-  <script>
-    if (!isTokenValid()) {
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
-      window.location.href = "/login.html";
-    }
-    const token = localStorage.getItem("token");
-    const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
-
-    let currentFiscalYearId = null;
-    let currentInflationRate = 0;
-    let budgetLines = [];
-
-    function showToast(msg, type = "success") {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.className = `toast ${type} show`;
-      setTimeout(() => t.classList.remove("show"), 3500);
-    }
-
-
-    function showLoading(msg = "لطفاً صبر کنید، صفحه را نبندید") {
-      const overlay = document.getElementById("loading-overlay");
-      const sub = document.getElementById("loading-sub");
-      if (sub) sub.textContent = msg;
-      if (overlay) overlay.classList.add("show");
-    }
-
-    function hideLoading() {
-      const overlay = document.getElementById("loading-overlay");
-      if (overlay) overlay.classList.remove("show");
-    }
-
-    function formatNum(n) {
-      if (n === null || n === undefined || n === "") return "—";
-      const num = parseFloat(n);
-      if (isNaN(num)) return "—";
-      return toPersianNumbers(num.toLocaleString("en-US", { maximumFractionDigits: 0 }));
-    }
-    function formatAmount(n) { return formatNum(n) + " ریال"; }
-    function parseNum(v) {
-      if (!v) return 0;
-      return parseFloat(toEnglishNumbers(String(v)).replace(/,/g, "")) || 0;
-    }
-    function escapeHtml(s) {
-      if (!s) return "";
-      return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    }
-
-    // ============ INIT ============
-    async function init() {
-      await loadFiscalYears();
-      await loadBudgetLines();
-    }
-
-    async function loadFiscalYears() {
-      const res = await fetch("/api/fiscal-years", { headers: { Authorization: `Bearer ${token}` } });
-      const years = await res.json();
-      const sel = document.getElementById("fiscal-year-select");
-      sel.innerHTML = "";
-      if (years.length === 0) {
-        sel.innerHTML = '<option value="">— سال مالی ثبت نشده —</option>';
-        return;
+    <script src="/common.js"></script>
+    <script>
+      if (!isTokenValid()) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        window.location.href = "/login.html";
       }
-      years.forEach((y) => {
-        const opt = document.createElement("option");
-        opt.value = y.id;
-        opt.textContent = toPersianNumbers(y.year) + (y.is_active ? " ✅" : "");
-        if (y.is_active) opt.selected = true;
-        sel.appendChild(opt);
-      });
-      currentFiscalYearId = years.find((y) => y.is_active)?.id || years[0]?.id;
-      await onFiscalYearChange(true);
-    }
+      const token = localStorage.getItem("token");
+      const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
 
-    async function onFiscalYearChange(skipReload) {
-      const sel = document.getElementById("fiscal-year-select");
-      currentFiscalYearId = sel.value ? parseInt(sel.value) : null;
-      if (!currentFiscalYearId) return;
+      let currentFiscalYearId = null;
+      let currentInflationRate = 0;
+      let budgetLines = [];
+      let neighborhoods = [];
 
-      try {
-        const res = await fetch(`/api/budget-lines/inflation-rate?fiscal_year_id=${currentFiscalYearId}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const data = await res.json();
-        currentInflationRate = data.inflation_rate || 0;
-        document.getElementById("inflation-info").textContent =
-          `📊 نرخ تورم: ${toPersianNumbers(currentInflationRate)}٪`;
-      } catch (e) {
-        currentInflationRate = 0;
+      // ============ LOAD NEIGHBORHOODS (با گارد کامل) ============
+      async function loadNeighborhoods() {
+        try {
+          const res = await fetch("/api/neighborhoods/active", {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (!res.ok) {
+            console.warn("neighborhoods API error:", res.status);
+            neighborhoods = [];
+            return;
+          }
+          const data = await res.json();
+          if (Array.isArray(data)) {
+            neighborhoods = data;
+          } else if (data && Array.isArray(data.results)) {
+            neighborhoods = data.results;
+          } else if (data && Array.isArray(data.neighborhoods)) {
+            neighborhoods = data.neighborhoods;
+          } else {
+            console.warn("unexpected neighborhoods format:", data);
+            neighborhoods = [];
+          }
+        } catch (e) {
+          console.error("loadNeighborhoods error:", e);
+          neighborhoods = [];
+        }
       }
 
-      if (!skipReload) await loadBudgetLines();
-    }
-
-    async function loadBudgetLines() {
-      if (!currentFiscalYearId) return;
-      showLoading("در حال بارگذاری ردیف‌های بودجه...");
-      try {
-        const res = await fetch(`/api/budget-lines?fiscal_year_id=${currentFiscalYearId}`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        budgetLines = await res.json();
-        renderTable();
-        renderSummary();
-      } catch (e) {
-        showToast(e.message, "error");
-      } finally {
-        hideLoading();
+      function showToast(msg, type = "success") {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.className = `toast ${type} show`;
+        setTimeout(() => t.classList.remove("show"), 3500);
       }
-    }
-    // ============ SYNC ============
-    async function syncBudgetLines() {
-      if (!currentFiscalYearId) {
-        showToast("ابتدا سال مالی را انتخاب کنید", "error");
-        return;
+
+      function showLoading(msg = "لطفاً صبر کنید، صفحه را نبندید") {
+        const overlay = document.getElementById("loading-overlay");
+        const sub = document.getElementById("loading-sub");
+        if (sub) sub.textContent = msg;
+        if (overlay) overlay.classList.add("show");
       }
-      if (!confirm("این عملیات ردیف‌های جدید را از ارتباطات اقتصادی تولید می‌کند.\nمقادیر ویرایش‌شده‌ی شما حفظ می‌شود.\n\nادامه می‌دهید؟")) return;
 
-      showLoading("در حال همگام‌سازی ردیف‌ها از ارتباطات اقتصادی...");
+      function hideLoading() {
+        const overlay = document.getElementById("loading-overlay");
+        if (overlay) overlay.classList.remove("show");
+      }
 
-      try {
-        const res = await fetch("/api/budget-lines/sync", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify({ fiscal_year_id: currentFiscalYearId }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "خطا");
-        showToast(`همگام‌سازی شد — جدید: ${toPersianNumbers(data.created)} | به‌روز: ${toPersianNumbers(data.updated)} | غیرفعال: ${toPersianNumbers(data.deactivated)}`, "success");
+      function formatNum(n) {
+        if (n === null || n === undefined || n === "") return "—";
+        const num = parseFloat(n);
+        if (isNaN(num)) return "—";
+        return toPersianNumbers(
+          num.toLocaleString("en-US", { maximumFractionDigits: 0 }),
+        );
+      }
+      function formatAmount(n) {
+        return formatNum(n) + " ریال";
+      }
+      function parseNum(v) {
+        if (!v) return 0;
+        return parseFloat(toEnglishNumbers(String(v)).replace(/,/g, "")) || 0;
+      }
+      function escapeHtml(s) {
+        if (!s) return "";
+        return String(s).replace(
+          /[&<>"']/g,
+          (c) =>
+            ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+              c
+            ],
+        );
+      }
+
+      // ============ INIT ============
+      async function init() {
+        await loadNeighborhoods();
+        await loadFiscalYears();
         await loadBudgetLines();
-      } catch (e) {
-        showToast(e.message, "error");
-      } finally {
-        hideLoading();
       }
-    }
-    // ============ SUMMARY ============
-    function renderSummary() {
-      const sb = document.getElementById("summary-bar");
-      if (budgetLines.length === 0) {
-        sb.innerHTML = `<div class="summary-item">هیچ ردیفی وجود ندارد</div>`;
-        return;
-      }
-      const total = budgetLines.reduce((s, l) => s + (parseFloat(l.total_amount) || 0), 0);
-      const totalFinal = budgetLines.reduce((s, l) => s + (parseFloat(l.amount_final_municipality) || 0), 0);
-      const total1405 = budgetLines.reduce((s, l) => s + (parseFloat(l.amount_approved_1405) || 0), 0);
-      const total1404 = budgetLines.reduce((s, l) => s + (parseFloat(l.amount_approved_1404) || 0), 0);
-      const auto = budgetLines.filter((l) => l.is_auto_generated === 1).length;
-      const manual = budgetLines.length - auto;
 
-      sb.innerHTML = `
+      async function loadFiscalYears() {
+        const res = await fetch("/api/fiscal-years", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        const years = await res.json();
+        const sel = document.getElementById("fiscal-year-select");
+        sel.innerHTML = "";
+        if (!Array.isArray(years) || years.length === 0) {
+          sel.innerHTML = '<option value="">— سال مالی ثبت نشده —</option>';
+          return;
+        }
+        years.forEach((y) => {
+          const opt = document.createElement("option");
+          opt.value = y.id;
+          opt.textContent = toPersianNumbers(y.year) + (y.is_active ? " ✅" : "");
+          if (y.is_active) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        currentFiscalYearId = years.find((y) => y.is_active)?.id || years[0]?.id;
+        await onFiscalYearChange(true);
+      }
+
+      async function onFiscalYearChange(skipReload) {
+        const sel = document.getElementById("fiscal-year-select");
+        currentFiscalYearId = sel.value ? parseInt(sel.value) : null;
+        if (!currentFiscalYearId) return;
+
+        try {
+          const res = await fetch(
+            `/api/budget-lines/inflation-rate?fiscal_year_id=${currentFiscalYearId}`,
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          );
+          const data = await res.json();
+          currentInflationRate = data.inflation_rate || 0;
+          document.getElementById("inflation-info").textContent =
+            `📊 نرخ تورم: ${toPersianNumbers(currentInflationRate)}٪`;
+        } catch (e) {
+          currentInflationRate = 0;
+        }
+
+        if (!skipReload) await loadBudgetLines();
+      }
+
+      async function loadBudgetLines() {
+        if (!currentFiscalYearId) return;
+        showLoading("در حال بارگذاری ردیف‌های بودجه...");
+        try {
+          const res = await fetch(
+            `/api/budget-lines?fiscal_year_id=${currentFiscalYearId}`,
+            {
+              headers: { Authorization: `Bearer ${token}` },
+            },
+          );
+          const data = await res.json();
+          budgetLines = Array.isArray(data) ? data : [];
+          renderTable();
+          renderSummary();
+        } catch (e) {
+          budgetLines = [];
+          renderTable();
+          renderSummary();
+          showToast(e.message, "error");
+        } finally {
+          hideLoading();
+        }
+      }
+      // ============ SYNC ============
+      async function syncBudgetLines() {
+        if (!currentFiscalYearId) {
+          showToast("ابتدا سال مالی را انتخاب کنید", "error");
+          return;
+        }
+        if (
+          !confirm(
+            "این عملیات ردیف‌های جدید را از ارتباطات اقتصادی تولید می‌کند.\nمقادیر ویرایش‌شده‌ی شما حفظ می‌شود.\n\nادامه می‌دهید؟",
+          )
+        )
+          return;
+
+        showLoading("در حال همگام‌سازی ردیف‌ها از ارتباطات اقتصادی...");
+
+        try {
+          const res = await fetch("/api/budget-lines/sync", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({ fiscal_year_id: currentFiscalYearId }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "خطا");
+          showToast(
+            `همگام‌سازی شد — جدید: ${toPersianNumbers(data.created)} | به‌روز: ${toPersianNumbers(data.updated)} | غیرفعال: ${toPersianNumbers(data.deactivated)}`,
+            "success",
+          );
+          await loadBudgetLines();
+        } catch (e) {
+          showToast(e.message, "error");
+        } finally {
+          hideLoading();
+        }
+      }
+      // ============ SUMMARY ============
+      function renderSummary() {
+        const sb = document.getElementById("summary-bar");
+        if (budgetLines.length === 0) {
+          sb.innerHTML = `<div class="summary-item">هیچ ردیفی وجود ندارد</div>`;
+          return;
+        }
+        const total = budgetLines.reduce(
+          (s, l) => s + (parseFloat(l.total_amount) || 0),
+          0,
+        );
+        const totalFinal = budgetLines.reduce(
+          (s, l) => s + (parseFloat(l.amount_final_municipality) || 0),
+          0,
+        );
+        const total1405 = budgetLines.reduce(
+          (s, l) => s + (parseFloat(l.amount_approved_1405) || 0),
+          0,
+        );
+        const total1404 = budgetLines.reduce(
+          (s, l) => s + (parseFloat(l.amount_approved_1404) || 0),
+          0,
+        );
+        const auto = budgetLines.filter((l) => l.is_auto_generated === 1).length;
+        const manual = budgetLines.length - auto;
+
+        sb.innerHTML = `
         <div class="summary-item">📋 تعداد ردیف: <b>${toPersianNumbers(budgetLines.length)}</b></div>
         <div class="summary-item">🤖 خودکار: <b>${toPersianNumbers(auto)}</b></div>
         <div class="summary-item">✏️ دستی: <b>${toPersianNumbers(manual)}</b></div>
@@ -377,42 +744,42 @@
         <div class="summary-item">📅 مصوب ۱۴۰۵: <b>${formatAmount(total1405)}</b></div>
         <div class="summary-item">📅 مصوب ۱۴۰۴: <b>${formatAmount(total1404)}</b></div>
       `;
-    }
-
-    // ============ TABLE ============
-    function renderTable() {
-      const tbody = document.getElementById("table-body");
-      if (budgetLines.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="22"><div class="empty-state"><div class="icon">📋</div><div>هنوز ردیف بودجه‌ای وجود ندارد</div><div style="margin-top:15px;"><button class="btn btn-warning" onclick="syncBudgetLines()">🔄 همگام‌سازی از ارتباطات</button></div></div></td></tr>`;
-        return;
       }
 
-      const statusLabels = {
-        draft: { label: "پیش‌نویس", cls: "st-draft" },
-        submitted: { label: "ارسال شده", cls: "st-submitted" },
-        manager_approved: { label: "تایید مدیر", cls: "st-manager_approved" },
-        finance_approved: { label: "تایید مالی", cls: "st-finance_approved" },
-        approved: { label: "تصویب نهایی", cls: "st-approved" },
-        rejected: { label: "رد شده", cls: "st-rejected" },
-      };
-      const consumptionLabels = {
-        current: "جاری",
-        compensation: "جبران خدمات",
-        capital_asset: "تملک دارایی سرمایه‌ای",
-        financial_asset: "تملک دارایی مالی",
-      };
-      const canEdit = ["admin", "manager"].includes(currentUser.role);
+      // ============ TABLE ============
+      function renderTable() {
+        const tbody = document.getElementById("table-body");
+        if (budgetLines.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="22"><div class="empty-state"><div class="icon">📋</div><div>هنوز ردیف بودجه‌ای وجود ندارد</div><div style="margin-top:15px;"><button class="btn btn-warning" onclick="syncBudgetLines()">🔄 همگام‌سازی از ارتباطات</button></div></div></td></tr>`;
+          return;
+        }
 
-      tbody.innerHTML = budgetLines.map((line, idx) => {
-        const st = statusLabels[line.status] || statusLabels.draft;
-        const editable = canEdit && ["draft", "rejected"].includes(line.status);
-        const editAttr = editable ? "" : "readonly";
-        const descEdited = line.description_edited === 1;
-        const descBadge = descEdited
-          ? '<span class="auto-badge edited-badge">✏️ ویرایش‌شده</span>'
-          : (line.is_auto_generated ? '<span class="auto-badge">🤖 خودکار</span>' : "");
+        const statusLabels = {
+          draft: { label: "پیش‌نویس", cls: "st-draft" },
+          submitted: { label: "ارسال شده", cls: "st-submitted" },
+          manager_approved: { label: "تایید مدیر", cls: "st-manager_approved" },
+          finance_approved: { label: "تایید مالی", cls: "st-finance_approved" },
+          approved: { label: "تصویب نهایی", cls: "st-approved" },
+          rejected: { label: "رد شده", cls: "st-rejected" },
+        };
+        const canEdit = ["admin", "manager"].includes(currentUser.role);
 
-        return `
+        // گارد: neighborhoods همیشه آرایه باشه
+        const neighborhoodOptions = Array.isArray(neighborhoods) ? neighborhoods : [];
+
+        tbody.innerHTML = budgetLines
+          .map((line, idx) => {
+            const st = statusLabels[line.status] || statusLabels.draft;
+            const editable = canEdit && ["draft", "rejected"].includes(line.status);
+            const editAttr = editable ? "" : "readonly";
+            const descEdited = line.description_edited === 1;
+            const descBadge = descEdited
+              ? '<span class="auto-badge edited-badge">✏️ ویرایش‌شده</span>'
+              : line.is_auto_generated
+                ? '<span class="auto-badge">🤖 خودکار</span>'
+                : "";
+
+            return `
           <tr class="${line.status}" data-id="${line.id}">
             <td style="text-align:center; font-weight:bold;">${toPersianNumbers(idx + 1)}</td>
             <td>${escapeHtml(line.organization_title) || "—"}</td>
@@ -431,8 +798,16 @@
                 onchange="inlineUpdate(${line.id}, 'target_date_shamsi', this.value)" placeholder="۱۴۰۵/۰۳/۱۵" />
             </td>
             <td>
-              <input type="text" class="cell-input" value="${escapeHtml(line.neighborhood)}" ${editAttr}
-                onchange="inlineUpdate(${line.id}, 'neighborhood', this.value)" placeholder="محله" />
+              <select class="cell-select" ${editAttr} onchange="inlineUpdate(${line.id}, 'neighborhood', this.value)">
+                <option value="">—</option>
+                ${neighborhoodOptions
+                        .map(
+                          (n) => `
+                  <option value="${escapeHtml(n.title)}" ${line.neighborhood === n.title ? "selected" : ""}>${escapeHtml(n.title)}</option>
+                `,
+                        )
+                        .join("")}
+              </select>
             </td>
             <td>
               <select class="cell-select" ${editAttr} onchange="inlineUpdate(${line.id}, 'consumption_type', this.value)">
@@ -493,80 +868,99 @@
             </td>
           </tr>
         `;
-      }).join("");
-    }
-
-    // ============ INLINE UPDATE ============
-    async function inlineUpdate(id, field, value) {
-      const line = budgetLines.find((l) => l.id === id);
-      if (!line) return;
-      const payload = { ...line };
-      const numFields = ["priority", "quantity", "unit_price_current", "quantity_approved",
-                          "amount_final_municipality", "amount_approved_1405",
-                          "amount_approved_council", "amount_approved_1404"];
-      if (numFields.includes(field)) {
-        payload[field] = value ? parseNum(value) : null;
-      } else {
-        payload[field] = value || null;
+          })
+          .join("");
       }
-      // اگه description رو ویرایش کرد → description_edited=1
-      if (field === "description") payload.description_edited = 1;
 
-      try {
-        const res = await fetch(`/api/budget-lines/${id}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) throw new Error("خطا در ذخیره");
-        line[field] = payload[field];
-        showToast("ذخیره شد");
-      } catch (e) {
-        showToast(e.message, "error");
-        await loadBudgetLines();
+      // ============ INLINE UPDATE ============
+      async function inlineUpdate(id, field, value) {
+        const line = budgetLines.find((l) => l.id === id);
+        if (!line) return;
+        const payload = { ...line };
+        const numFields = [
+          "priority",
+          "quantity",
+          "unit_price_current",
+          "quantity_approved",
+          "amount_final_municipality",
+          "amount_approved_1405",
+          "amount_approved_council",
+          "amount_approved_1404",
+        ];
+        if (numFields.includes(field)) {
+          payload[field] = value ? parseNum(value) : null;
+        } else {
+          payload[field] = value || null;
+        }
+        if (field === "description") payload.description_edited = 1;
+
+        try {
+          const res = await fetch(`/api/budget-lines/${id}`, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) throw new Error("خطا در ذخیره");
+          line[field] = payload[field];
+          showToast("ذخیره شد");
+        } catch (e) {
+          showToast(e.message, "error");
+          await loadBudgetLines();
+        }
       }
-    }
 
-    // ============ تغییر وضعیت ============
-    async function changeStatus(id, newStatus) {
-      const labels = { submitted: "ارسال", manager_approved: "تایید مدیر", finance_approved: "تایید مالی", approved: "تصویب نهایی", rejected: "رد" };
-      if (!confirm(`آیا از «${labels[newStatus]}» این ردیف مطمئن هستید؟`)) return;
+      // ============ تغییر وضعیت ============
+      async function changeStatus(id, newStatus) {
+        const labels = {
+          submitted: "ارسال",
+          manager_approved: "تایید مدیر",
+          finance_approved: "تایید مالی",
+          approved: "تصویب نهایی",
+          rejected: "رد",
+        };
+        if (!confirm(`آیا از «${labels[newStatus]}» این ردیف مطمئن هستید؟`)) return;
 
-      const line = budgetLines.find((l) => l.id === id);
-      if (!line) return;
-      const payload = { ...line, status: newStatus };
+        const line = budgetLines.find((l) => l.id === id);
+        if (!line) return;
+        const payload = { ...line, status: newStatus };
 
-      try {
-        const res = await fetch(`/api/budget-lines/${id}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) throw new Error("خطا");
-        showToast("وضعیت تغییر کرد");
-        await loadBudgetLines();
-      } catch (e) {
-        showToast(e.message, "error");
+        try {
+          const res = await fetch(`/api/budget-lines/${id}`, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify(payload),
+          });
+          if (!res.ok) throw new Error("خطا");
+          showToast("وضعیت تغییر کرد");
+          await loadBudgetLines();
+        } catch (e) {
+          showToast(e.message, "error");
+        }
       }
-    }
 
-    async function deleteLine(id) {
-      if (!confirm("آیا از حذف این ردیف مطمئن هستید؟")) return;
-      try {
-        const res = await fetch(`/api/budget-lines/${id}`, {
-          method: "DELETE",
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (!res.ok) throw new Error("خطا");
-        showToast("حذف شد");
-        await loadBudgetLines();
-      } catch (e) {
-        showToast(e.message, "error");
+      async function deleteLine(id) {
+        if (!confirm("آیا از حذف این ردیف مطمئن هستید؟")) return;
+        try {
+          const res = await fetch(`/api/budget-lines/${id}`, {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (!res.ok) throw new Error("خطا");
+          showToast("حذف شد");
+          await loadBudgetLines();
+        } catch (e) {
+          showToast(e.message, "error");
+        }
       }
-    }
 
-    // ============ START ============
-    init();
-  </script>
-</body>
+      // ============ START ============
+      init();
+    </script>
+  </body>
 </html>
