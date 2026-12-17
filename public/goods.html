@@ -618,15 +618,16 @@ body.dark tbody tr.dragging {
     </div>
 
     <!-- Context Menu -->
-    <div class="context-menu" id="context-menu">
-        <button onclick="ctxAction('add-child')">➕ افزودن زیرشاخه</button>
-        <button onclick="ctxAction('add-sibling')">➕ افزودن هم‌سطح</button>
-        <div class="divider"></div>
-        <button onclick="ctxAction('edit')">✏️ ویرایش</button>
-        <div class="divider"></div>
-        <button onclick="ctxAction('toggle')" id="ctx-toggle">🔄 تغییر وضعیت</button>
-        <button class="danger" onclick="ctxAction('delete')">🗑️ حذف</button>
-    </div>
+        <div class="context-menu" id="context-menu">
+            <button onclick="ctxAction('add-child')">➕ افزودن زیرشاخه</button>
+            <button onclick="ctxAction('add-sibling')">➕ افزودن هم‌سطح</button>
+            <div class="divider"></div>
+            <button onclick="ctxAction('edit')">✏️ ویرایش</button>
+            <button onclick="ctxAction('move')">📂 انتقال به شاخه دیگر</button>   <!-- ← جدید -->
+            <div class="divider"></div>
+            <button onclick="ctxAction('toggle')" id="ctx-toggle">🔄 تغییر وضعیت</button>
+            <button class="danger" onclick="ctxAction('delete')">🗑️ حذف</button>
+        </div>
 
     <!-- Modal -->
         <div class="modal-overlay" id="modal-overlay">
@@ -1579,24 +1580,28 @@ function renderTable(items, isFiltered) {
                     sort_order: idx + 1
                 }));
 
-                try {
-                    const res = await fetch('/api/base-data/reorder', {
-                        method: 'PUT',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Authorization': `Bearer ${token}`
-                        },
-                        body: JSON.stringify({ items })
-                    });
+               try {
+    const res = await fetch('/api/base-data/reorder-with-codes', {
+        method: 'PUT',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+            items,
+            section: 'goods',
+            parent_id: draggedParentId   // ← والد مشترک (null برای سطح ۱)
+        })
+    });
 
-                    const data = await res.json();
-                    if (!res.ok) throw new Error(data.error || 'خطا');
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'خطا');
 
-                    showToast('ترتیب با موفقیت ذخیره شد');
-                    await loadData();
-                } catch (error) {
-                    showToast(error.message, 'error');
-                }
+    showToast(data.message || 'ترتیب و کدها با موفقیت ذخیره شد');
+    await loadData();
+} catch (error) {
+    showToast(error.message, 'error');
+}
             };
 
             if (treeContainer) {
@@ -1660,27 +1665,29 @@ function switchView(view) {
             document.getElementById('context-menu').classList.remove('open');
         }
 
-        async function ctxAction(action) {
-            const node = flatData.find(n => n.id === ctxNodeId);
-            closeContextMenu();
+   async function ctxAction(action) {
+    const node = flatData.find(n => n.id === ctxNodeId);
+    closeContextMenu();
 
-            if (!node) return;
+    if (!node) return;
 
-            if (action === 'add-child') {
-                openAddModal(node);
-            } else if (action === 'add-sibling') {
-                const parent = node.parent_id 
-                    ? flatData.find(n => n.id === node.parent_id) 
-                    : null;
-                openAddModal(parent);
-            } else if (action === 'edit') {
-                openEditModal(node);
-            } else if (action === 'delete') {
-                await deleteNode(node);
-            } else if (action === 'toggle') {
-                await toggleNode(node);
-            }
-        }
+    if (action === 'add-child') {
+        openAddModal(node);
+    } else if (action === 'add-sibling') {
+        const parent = node.parent_id 
+            ? flatData.find(n => n.id === node.parent_id) 
+            : null;
+        openAddModal(parent);
+    } else if (action === 'edit') {
+        openEditModal(node);
+    } else if (action === 'move') {              // ← جدید
+        openMoveModal(node);
+    } else if (action === 'delete') {
+        await deleteNode(node);
+    } else if (action === 'toggle') {
+        await toggleNode(node);
+    }
+}
 
 
 
@@ -2204,6 +2211,38 @@ function openPersonTreeModal() {
             </div>
         </div>
     </div>
+
+        <!-- Modal: انتقال کالا به شاخه دیگر -->
+        <div class="modal-overlay" id="move-modal">
+            <div class="modal" style="max-width: 600px;">
+                <h3>📂 انتقال کالا به شاخه دیگر</h3>
+
+                <div class="info-row" style="display:flex;">
+                    <span>کالای مورد نظر: <b id="move-node-title"></b></span>
+                    <span>کد فعلی: <b id="move-node-code"></b></span>
+                </div>
+
+                <div class="form-group">
+                    <label>شاخه جدید (والد جدید):</label>
+                    <div style="max-height: 350px; overflow-y: auto; border: 1px solid #e9ecef; border-radius: 6px; padding: 10px; background: #fafbfc;" id="move-tree-container">
+                        <!-- درخت اینجا رندر می‌شه -->
+                    </div>
+                </div>
+
+                <div class="info-row" style="background:#e7f3ff; border-right:4px solid #17a2b8;" id="move-preview">
+                    <span>کد جدید: <b id="move-new-code">—</b></span>
+                    <span>سطح جدید: <b id="move-new-level">—</b></span>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="btn-cancel" onclick="closeMoveModal()">انصراف</button>
+                    <button class="btn-save" id="btn-move-save" onclick="saveMove()" disabled>📂 انتقال</button>
+                </div>
+            </div>
+        </div>
+
+
+
         <script src="/goods-details.js"></script>
         <script>
             // ============================================
@@ -2316,6 +2355,185 @@ function closeUnitsModal() {
         }
     }
 }
+
+// ============================================
+// انتقال کالا به شاخه دیگر
+// ============================================
+let moveNode = null;
+let moveSelectedParentId = null;
+
+function openMoveModal(node) {
+    moveNode = node;
+    moveSelectedParentId = null;
+
+    document.getElementById('move-node-title').textContent = node.title;
+    document.getElementById('move-node-code').textContent = node.code;
+    document.getElementById('move-new-code').textContent = '—';
+    document.getElementById('move-new-level').textContent = '—';
+    document.getElementById('btn-move-save').disabled = true;
+
+    renderMoveTree();
+
+    document.getElementById('move-modal').classList.add('open');
+}
+
+function closeMoveModal() {
+    document.getElementById('move-modal').classList.remove('open');
+    moveNode = null;
+    moveSelectedParentId = null;
+}
+
+function renderMoveTree() {
+    const container = document.getElementById('move-tree-container');
+    if (!container) return;
+
+    // فیلتر: همه کالاها به‌جز خود node و زیرمجموعه‌هاش
+    const descendants = new Set();
+    const collectDescendants = (id) => {
+        flatData.filter(n => n.parent_id === id).forEach(child => {
+            descendants.add(child.id);
+            collectDescendants(child.id);
+        });
+    };
+    collectDescendants(moveNode.id);
+
+    const available = flatData.filter(n => {
+        if (n.id === moveNode.id) return false;
+        if (descendants.has(n.id)) return false;
+        return n.is_active !== 0;
+    });
+
+    // گزینه‌های سطح بالا: "بدون والد" (سطح ۱)
+    const tree = buildTree(available);
+
+    container.innerHTML = '';
+
+    // گزینه "بدون والد"
+    const noParentEl = document.createElement('div');
+    noParentEl.style.cssText = 'padding:8px 12px; cursor:pointer; border-radius:6px; margin-bottom:4px; background:#fff; border:1px solid #e9ecef;';
+    noParentEl.innerHTML = `📦 <b>— بدون والد (سطح ۱) —</b>`;
+    noParentEl.onclick = () => {
+        moveSelectedParentId = null;
+        document.querySelectorAll('#move-tree-container .move-parent-item').forEach(el => {
+            el.style.background = '';
+            el.style.borderColor = '';
+        });
+        noParentEl.style.background = '#d4edda';
+        noParentEl.style.borderColor = '#28a745';
+        updateMovePreview(null);
+    };
+    noParentEl.className = 'move-parent-item';
+    container.appendChild(noParentEl);
+
+    // رندر بازگشتی درخت
+    const renderTreeItem = (node, depth = 0) => {
+        const item = document.createElement('div');
+        item.className = 'move-parent-item';
+        item.style.cssText = `padding:8px 12px; cursor:pointer; border-radius:6px; margin-bottom:4px; background:#fff; border:1px solid #e9ecef; margin-right:${depth * 20}px;`;
+        item.innerHTML = `
+            <span style="color:#999; font-size:11px;">${node.code}</span>
+            <span style="margin-right:8px;">${node.title}</span>
+            <span style="font-size:11px; color:#667eea;">(سطح ${node.level})</span>
+        `;
+        item.onclick = () => {
+            moveSelectedParentId = node.id;
+            document.querySelectorAll('#move-tree-container .move-parent-item').forEach(el => {
+                el.style.background = '';
+                el.style.borderColor = '';
+            });
+            item.style.background = '#d4edda';
+            item.style.borderColor = '#28a745';
+            updateMovePreview(node);
+        };
+
+        container.appendChild(item);
+
+        if (node.children && node.children.length > 0) {
+            node.children.forEach(child => renderTreeItem(child, depth + 1));
+        }
+    };
+
+    tree.forEach(root => renderTreeItem(root, 0));
+}
+
+async function updateMovePreview(newParent) {
+    if (!newParent) {
+        // بدون والد → سطح ۱
+        document.getElementById('move-new-level').textContent = 'سطح ۱ (گروه اصلی)';
+
+        // کد جدید: آخرین کد سطح ۱ + 1
+        try {
+            const res = await fetch(
+                `/api/base-data/next-code?section=goods&type=goods`,
+                { headers: { Authorization: `Bearer ${token}` } }
+            );
+            const data = await res.json();
+            document.getElementById('move-new-code').textContent = data.next_code || '—';
+            document.getElementById('btn-move-save').disabled = false;
+        } catch {
+            document.getElementById('move-new-code').textContent = '—';
+            document.getElementById('btn-move-save').disabled = true;
+        }
+        return;
+    }
+
+    // با والد → سطح جدید
+    const newLevel = newParent.level + 1;
+    const levelNames = { 1: 'گروه اصلی', 2: 'گروه فرعی', 3: 'زیرگروه', 4: 'کالا/خدمت' };
+    document.getElementById('move-new-level').textContent = `سطح ${newLevel} (${levelNames[newLevel] || '—'})`;
+
+    // کد جدید: آخرین فرزند والد + 1
+    try {
+        const res = await fetch(
+            `/api/base-data/next-code?section=goods&type=goods&parent_id=${newParent.id}`,
+            { headers: { Authorization: `Bearer ${token}` } }
+        );
+        const data = await res.json();
+        document.getElementById('move-new-code').textContent = data.next_code || '—';
+        document.getElementById('btn-move-save').disabled = false;
+    } catch {
+        document.getElementById('move-new-code').textContent = '—';
+        document.getElementById('btn-move-save').disabled = true;
+    }
+}
+
+async function saveMove() {
+    if (!moveNode) return;
+
+    const btn = document.getElementById('btn-move-save');
+    btn.disabled = true;
+    btn.textContent = 'در حال انتقال...';
+
+    try {
+        const res = await fetch('/api/base-data/move', {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                node_id: moveNode.id,
+                new_parent_id: moveSelectedParentId
+            })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'خطا');
+
+        showToast(data.message || 'کالا منتقل شد');
+        closeMoveModal();
+        await loadData();
+    } catch (error) {
+        showToast(error.message, 'error');
+        btn.disabled = false;
+        btn.textContent = '📂 انتقال';
+    }
+}
+
+// بستن مدال با کلیک بیرون
+document.getElementById('move-modal')?.addEventListener('click', (e) => {
+    if (e.target.id === 'move-modal') closeMoveModal();
+});
 
             </script>
 </body>

@@ -13852,7 +13852,534 @@ for (const item of activityItems) {
       }
 
 
+// ============================================
+// PUT: مرتب‌سازی + بازتولید خودکار کدها (goods)
+// ============================================
+if (
+  url.pathname === "/api/base-data/reorder-with-codes" &&
+  request.method === "PUT"
+) {
+  try {
+    const authHeader = request.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: "احراز هویت لازم است" }), {
+        status: 401,
+        headers,
+      });
+    }
+    const token = authHeader.replace("Bearer ", "");
+    const userData = await verifyToken(token, env.JWT_SECRET);
+    if (!userData || !["admin", "manager"].includes(userData.role)) {
+      return new Response(JSON.stringify({ error: "دسترسی غیرمجاز" }), {
+        status: 403,
+        headers,
+      });
+    }
 
+    const body = await request.json();
+    const { items, section, parent_id } = body;
+
+    if (!Array.isArray(items) || items.length === 0) {
+      return new Response(JSON.stringify({ error: "داده نامعتبر" }), {
+        status: 400,
+        headers,
+      });
+    }
+
+    // ============================================
+    // ۱. ذخیره sort_order
+    // ============================================
+    const sortStmts = items.map((item) =>
+      env.DB.prepare(`UPDATE base_data SET sort_order = ? WHERE id = ?`).bind(
+        item.sort_order,
+        item.id
+      )
+    );
+    await env.DB.batch(sortStmts);
+
+    // ============================================
+    // ۲. بازتولید کدها (فقط برای goods)
+    // ============================================
+    let codesUpdated = 0;
+
+    if (section === "goods") {
+      // والد رو بگیر (اگه parent_id داده شده)
+      let parentCode = "";
+      let parentLevel = 0;
+
+      if (parent_id) {
+        const parent = await env.DB.prepare(
+          `SELECT code, level FROM base_data WHERE id = ?`
+        )
+          .bind(parent_id)
+          .first();
+
+        if (!parent) {
+          return new Response(JSON.stringify({ error: "والد یافت نشد" }), {
+            status: 404,
+            headers,
+          });
+        }
+
+        parentCode = parent.code;
+        parentLevel = parent.level;
+      }
+
+      // تعداد رقم برای سطح جدید
+      const childDigitCount = parentLevel === 0 ? 1 : parentLevel === 1 ? 2 : 3;
+
+      // آیتم‌ها رو به ترتیب sort_order مرتب کن
+      const sortedItems = [...items].sort(
+        (a, b) => (a.sort_order || 0) - (b.sort_order || 0)
+      );
+
+      // ============================================
+      // ✅ مرحله ۱: همه کدها → مقدار موقت
+      // ============================================
+      const tempStmts = sortedItems.map((item) =>
+        env.DB.prepare(
+          `UPDATE base_data SET code = ? WHERE id = ?`
+        ).bind(`tmp_reorder_${item.id}_${Date.now()}`, item.id)
+      );
+      if (tempStmts.length > 0) {
+        await env.DB.batch(tempStmts);
+      }
+
+      // ============================================
+      // ✅ مرحله ۲: کدهای موقت → کد نهایی
+      // ============================================
+      const codeStmts = [];
+      for (let i = 0; i < sortedItems.length; i++) {
+        const item = sortedItems[i];
+        const newNum = i + 1;
+        const newCode =
+          parentCode + newNum.toString().padStart(childDigitCount, "0");
+
+        codeStmts.push(
+          env.DB.prepare(`UPDATE base_data SET code = ? WHERE id = ?`).bind(
+            newCode,
+            item.id
+          )
+        );
+        codesUpdated++;
+      }
+      if (codeStmts.length > 0) {
+        await env.DB.batch(codeStmts);
+      }
+
+      // ============================================
+      // ✅ آپدیت economic_links برای آیتم‌های Drag شده
+      // ============================================
+      if (sortedItems.length > 0) {
+        const ids = sortedItems.map((i) => i.id);
+        const placeholders = ids.map(() => "?").join(",");
+
+        await env.DB.prepare(
+          `UPDATE economic_links 
+           SET target_code = (
+             SELECT code FROM base_data WHERE id = economic_links.target_id
+           )
+           WHERE link_type = 'goods' 
+             AND target_id IN (${placeholders})`
+        )
+          .bind(...ids)
+          .run();
+      }
+
+      // ============================================
+      // ۳. بازتولید کدهای زیرمجموعه‌ها
+      // ============================================
+      const regenerateDescendants = async (parentId, parentCode, parentLevel) => {
+        const children = await env.DB.prepare(
+          `SELECT id, code FROM base_data 
+           WHERE parent_id = ? AND section = 'goods' AND is_active = 1
+           ORDER BY sort_order ASC, id ASC`
+        )
+          .bind(parentId)
+          .all();
+
+        if (!children.results || children.results.length === 0) return 0;
+
+        const childDigitCount =
+          parentLevel === 1 ? 2 : parentLevel === 2 ? 3 : 3;
+
+        // ✅ مرحله ۱: کدهای موقت
+        const tempStmts = children.results.map((child) =>
+          env.DB.prepare(
+            `UPDATE base_data SET code = ? WHERE id = ?`
+          ).bind(`tmp_reorder_${child.id}_${Date.now()}`, child.id)
+        );
+        if (tempStmts.length > 0) {
+          await env.DB.batch(tempStmts);
+        }
+
+        // ✅ مرحله ۲: کدهای نهایی
+        const stmts = [];
+        let count = 0;
+
+        for (let i = 0; i < children.results.length; i++) {
+          const child = children.results[i];
+          const newNum = i + 1;
+          const newCode =
+            parentCode + newNum.toString().padStart(childDigitCount, "0");
+
+          stmts.push(
+            env.DB.prepare(`UPDATE base_data SET code = ? WHERE id = ?`).bind(
+              newCode,
+              child.id
+            )
+          );
+          count++;
+
+          // بازگشتی برای زیرمجموعه‌ها
+          const subCount = await regenerateDescendants(
+            child.id,
+            newCode,
+            parentLevel + 1
+          );
+          count += subCount;
+        }
+
+        if (stmts.length > 0) {
+          await env.DB.batch(stmts);
+        }
+
+        return count;
+      };
+
+      // برای هر آیتم، زیرمجموعه‌هاش رو بازتولید کن
+      for (let i = 0; i < sortedItems.length; i++) {
+        const item = sortedItems[i];
+        const newNum = i + 1;
+        const newCode =
+          parentCode + newNum.toString().padStart(childDigitCount, "0");
+
+        const itemLevel = parentLevel + 1;
+        const subCount = await regenerateDescendants(
+          item.id,
+          newCode,
+          itemLevel
+        );
+        codesUpdated += subCount;
+      }
+
+      // ============================================
+      // ✅ آپدیت economic_links برای همه goods (شامل زیرمجموعه‌ها)
+      // ============================================
+      await env.DB.prepare(
+        `UPDATE economic_links 
+         SET target_code = (
+           SELECT code FROM base_data WHERE id = economic_links.target_id
+         )
+         WHERE link_type = 'goods'`
+      ).run();
+    }
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        codes_updated: codesUpdated,
+        message: `ترتیب ذخیره شد${codesUpdated > 0 ? ` و ${codesUpdated} کد بازتولید شد` : ""}`,
+      }),
+      { status: 200, headers }
+    );
+  } catch (error) {
+    console.error("reorder-with-codes error:", error);
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers,
+    });
+  }
+}
+
+
+
+
+// ============================================
+// PUT: انتقال کالا به شاخه دیگر (تغییر parent_id)
+// ============================================
+if (
+  url.pathname === "/api/base-data/move" &&
+  request.method === "PUT"
+) {
+  try {
+    const authHeader = request.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: "احراز هویت لازم است" }), {
+        status: 401,
+        headers,
+      });
+    }
+    const token = authHeader.replace("Bearer ", "");
+    const userData = await verifyToken(token, env.JWT_SECRET);
+    if (!userData || !["admin", "manager"].includes(userData.role)) {
+      return new Response(JSON.stringify({ error: "دسترسی غیرمجاز" }), {
+        status: 403,
+        headers,
+      });
+    }
+
+    const body = await request.json();
+    const { node_id, new_parent_id } = body;
+
+    if (!node_id) {
+      return new Response(JSON.stringify({ error: "شناسه کالا الزامی است" }), {
+        status: 400,
+        headers,
+      });
+    }
+
+    // ============================================
+    // ۱. اطلاعات کالای مورد نظر
+    // ============================================
+    const node = await env.DB.prepare(
+      `SELECT * FROM base_data WHERE id = ? AND section = 'goods'`
+    )
+      .bind(node_id)
+      .first();
+
+    if (!node) {
+      return new Response(JSON.stringify({ error: "کالا یافت نشد" }), {
+        status: 404,
+        headers,
+      });
+    }
+
+    // ============================================
+    // ۲. چک: والد جدید نمی‌تونه خودش یا زیرمجموعه‌اش باشه
+    // ============================================
+    if (new_parent_id === node_id) {
+      return new Response(
+        JSON.stringify({ error: "نمی‌توانید کالا را زیر خودش قرار دهید" }),
+        { status: 400, headers }
+      );
+    }
+
+    // چک: آیا new_parent_id از زیرمجموعه‌های node هست؟
+    const isDescendant = await env.DB.prepare(
+      `WITH RECURSIVE subtree(id) AS (
+        SELECT id FROM base_data WHERE id = ?
+        UNION ALL
+        SELECT b.id FROM base_data b
+        INNER JOIN subtree s ON b.parent_id = s.id
+      )
+      SELECT id FROM subtree WHERE id = ?`
+    )
+      .bind(node_id, new_parent_id || -1)
+      .first();
+
+    if (isDescendant) {
+      return new Response(
+        JSON.stringify({
+          error: "نمی‌توانید کالا را زیر یکی از زیرمجموعه‌های خودش قرار دهید",
+        }),
+        { status: 400, headers }
+      );
+    }
+
+    // ============================================
+    // ۳. والد جدید (اگه داده شده)
+    // ============================================
+    let newParentCode = "";
+    let newParentLevel = 0;
+
+    if (new_parent_id) {
+      const newParent = await env.DB.prepare(
+        `SELECT code, level FROM base_data WHERE id = ? AND section = 'goods'`
+      )
+        .bind(new_parent_id)
+        .first();
+
+      if (!newParent) {
+        return new Response(JSON.stringify({ error: "والد جدید یافت نشد" }), {
+          status: 404,
+          headers,
+        });
+      }
+
+      newParentCode = newParent.code;
+      newParentLevel = newParent.level;
+    }
+
+    // ============================================
+    // ۴. کد جدید برای کالا
+    // ============================================
+    // تعداد رقم برای سطح جدید
+    const childDigitCount = newParentLevel === 0 ? 1 : newParentLevel === 1 ? 2 : 3;
+
+    // آخرین فرزند والد جدید (برای شماره‌گذاری)
+    const lastChild = await env.DB.prepare(
+      `SELECT code FROM base_data 
+       WHERE parent_id = ? AND section = 'goods' AND is_active = 1
+       ORDER BY sort_order DESC, id DESC LIMIT 1`
+    )
+      .bind(new_parent_id || -1)
+      .first();
+
+    // شماره جدید = آخرین شماره + 1
+    let nextNum = 1;
+    if (lastChild) {
+      const suffix = lastChild.code.substring(newParentCode.length);
+      nextNum = parseInt(suffix, 10) + 1;
+    }
+
+    const newCode = newParentCode + nextNum.toString().padStart(childDigitCount, "0");
+
+    // ============================================
+    // ۵. محاسبه sort_order جدید (آخرین فرزند والد جدید)
+    // ============================================
+    const maxSort = await env.DB.prepare(
+      `SELECT COALESCE(MAX(sort_order), 0) as max_sort 
+       FROM base_data WHERE parent_id = ? AND section = 'goods'`
+    )
+      .bind(new_parent_id || -1)
+      .first();
+
+    const newSortOrder = (maxSort?.max_sort || 0) + 1;
+
+    // ============================================
+    // ۶. ذخیره تغییرات (دو مرحله‌ای برای جلوگیری از UNIQUE)
+    // ============================================
+    // مرحله ۱: کد موقت
+    await env.DB.prepare(
+      `UPDATE base_data SET code = ? WHERE id = ?`
+    )
+      .bind(`tmp_move_${node_id}_${Date.now()}`, node_id)
+      .run();
+
+    // مرحله ۲: آپدیت parent_id, code, level, sort_order
+    const newLevel = newParentLevel + 1;
+    await env.DB.prepare(
+      `UPDATE base_data 
+       SET parent_id = ?, code = ?, level = ?, sort_order = ?
+       WHERE id = ?`
+    )
+      .bind(
+        new_parent_id || null,
+        newCode,
+        newLevel,
+        newSortOrder,
+        node_id
+      )
+      .run();
+
+    // ============================================
+    // ۷. بازتولید کدهای زیرمجموعه‌ها
+    // ============================================
+    const regenerateDescendants = async (parentId, parentCode, parentLevel) => {
+      const children = await env.DB.prepare(
+        `SELECT id, code FROM base_data 
+         WHERE parent_id = ? AND section = 'goods' AND is_active = 1
+         ORDER BY sort_order ASC, id ASC`
+      )
+        .bind(parentId)
+        .all();
+
+      if (!children.results || children.results.length === 0) return 0;
+
+      const childDigitCount =
+        parentLevel === 1 ? 2 : parentLevel === 2 ? 3 : 3;
+
+      // مرحله ۱: کدهای موقت
+      const tempStmts = children.results.map((child) =>
+        env.DB.prepare(`UPDATE base_data SET code = ? WHERE id = ?`).bind(
+          `tmp_move_${child.id}_${Date.now()}`,
+          child.id
+        )
+      );
+      if (tempStmts.length > 0) {
+        await env.DB.batch(tempStmts);
+      }
+
+      // مرحله ۲: کدهای نهایی
+      const stmts = [];
+      let count = 0;
+
+      for (let i = 0; i < children.results.length; i++) {
+        const child = children.results[i];
+        const newNum = i + 1;
+        const newCode =
+          parentCode + newNum.toString().padStart(childDigitCount, "0");
+
+        stmts.push(
+          env.DB.prepare(`UPDATE base_data SET code = ? WHERE id = ?`).bind(
+            newCode,
+            child.id
+          )
+        );
+        count++;
+
+        const subCount = await regenerateDescendants(
+          child.id,
+          newCode,
+          parentLevel + 1
+        );
+        count += subCount;
+      }
+
+      if (stmts.length > 0) {
+        await env.DB.batch(stmts);
+      }
+
+      return count;
+    };
+
+    const descendantsCount = await regenerateDescendants(
+      node_id,
+      newCode,
+      newLevel
+    );
+
+    // ============================================
+    // ۸. آپدیت economic_links (target_code)
+    // ============================================
+    await env.DB.prepare(
+      `UPDATE economic_links 
+       SET target_code = (
+         SELECT code FROM base_data WHERE id = economic_links.target_id
+       )
+       WHERE link_type = 'goods'`
+    ).run();
+
+    // ============================================
+    // ۹. لاگ
+    // ============================================
+    ctx.waitUntil(
+      logAction(
+        env,
+        request,
+        { userId: userData.userId, username: userData.username },
+        "goods_move",
+        "base_data",
+        node_id,
+        {
+          old_parent_id: node.parent_id,
+          new_parent_id: new_parent_id || null,
+          old_code: node.code,
+          new_code: newCode,
+          descendants_updated: descendantsCount,
+        }
+      )
+    );
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        new_code: newCode,
+        new_parent_id: new_parent_id || null,
+        descendants_updated: descendantsCount,
+        message: `کالا منتقل شد (کد جدید: ${newCode})${descendantsCount > 0 ? ` و ${descendantsCount} زیرمجموعه بازتولید شد` : ""}`,
+      }),
+      { status: 200, headers }
+    );
+  } catch (error) {
+    console.error("base-data move error:", error);
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers,
+    });
+  }
+}
 
       // Serve static files
       const staticPaths = [
