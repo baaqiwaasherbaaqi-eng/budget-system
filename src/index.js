@@ -32,7 +32,8 @@ import { handleRevisions } from "./routes/revisions.js";
 import { handleAuditLog } from "./routes/audit-log.js";
 import { handleBaseData } from "./routes/base-data/index.js";
 import { handleOperational } from "./routes/operational.js";
-
+import { handleLoans } from "./routes/payroll/loans.js";
+import { handleDeductions } from "./routes/payroll/deductions.js";
 // ============================================
 // ترتیب مهمه! route های خاص‌تر اول
 // ============================================
@@ -45,18 +46,17 @@ const routes = [
   // Fiscal Years
   { prefix: "/api/fiscal-years", handler: handleFiscalYears },
 
-  // Persons (خاص‌تر اول)
+  // Persons — خاص‌تر اول
   { prefix: "/api/persons/import", handler: handlePersonImport },
-  { prefix: "/api/persons", handler: handlePersons },
+  { prefix: "/api/persons", handler: handlePersonUsers },          // create-user, user-status, fix-user
+  { prefix: "/api/persons", handler: handlePersonOrganizations },  // /persons/:id/organizations
+  { prefix: "/api/persons", handler: handlePersons },              // عمومی
 
   // Person Types
   { prefix: "/api/person-types", handler: handlePersonTypes },
 
-  // Person Organizations
+  // Person Organizations (برای /api/person-organizations/*)
   { prefix: "/api/person-organizations", handler: handlePersonOrganizations },
-
-  // Person Users (create-user, user-status, fix-user)
-  { prefix: "/api/persons", handler: handlePersonUsers },
 
   // Budget Lines
   { prefix: "/api/budget-lines", handler: handleBudgetLines },
@@ -89,20 +89,24 @@ const routes = [
   { prefix: "/api/permissions", handler: handlePermissions },
   { prefix: "/api/me", handler: handlePermissions },
 
-  // Employees
-  { prefix: "/api/employees", handler: handleEmployees },
+  // Employees — خاص‌تر اول
+  { prefix: "/api/employees", handler: handleDecrees },      // /employees/:id/decrees
+  { prefix: "/api/employees", handler: handleDependents },   // /employees/:id/dependents
+  { prefix: "/api/employees", handler: handleEmployees },    // عمومی
 
-  // Dependents
+  // Dependents (برای /api/dependents/:id)
   { prefix: "/api/dependents", handler: handleDependents },
 
-  // Decrees
+  // Decrees (برای /api/decrees/*  و /api/decree-items)
   { prefix: "/api/decrees", handler: handleDecrees },
   { prefix: "/api/decree-items", handler: handleDecrees },
 
   // Signatures
   { prefix: "/api/signatures", handler: handleSignatures },
 
-  // Payroll
+  // Payroll — خاص‌تر اول
+  { prefix: "/api/employees", handler: handleLoans },       // /employees/:id/loans
+  { prefix: "/api/employees", handler: handleDeductions },  // /employees/:id/deductions
   { prefix: "/api/payroll", handler: handlePayroll },
 
   // Council Members
