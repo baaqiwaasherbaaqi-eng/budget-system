@@ -724,6 +724,31 @@ body.dark tbody tr.dragging {
                     </div>
 
                     <div class="form-group">
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:10px; background:#e7f3ff; border-radius:6px;">
+                            <input type="checkbox" id="detail-is-property" onchange="onPropertyToggleChange()" style="width:auto; margin:0;"/>
+                            <span>🏠 این ردیف جزو املاک است (نمایش در سامانه املاک)</span>
+                        </label>
+                    </div>
+                    <div class="form-group" id="property-type-group" style="display:none;">
+                        <label>نوع ملک</label>
+                        <select id="detail-property-type">
+                            <option value="">— انتخاب —</option>
+                            <option value="land">زمین</option>
+                            <option value="building">ساختمان</option>
+                            <option value="hall">سالن</option>
+                            <option value="highway">بزرگراه</option>
+                            <option value="street">خیابان</option>
+                            <option value="passage">معبر</option>
+                            <option value="sidewalk">پیاده‌رو</option>
+                            <option value="other">سایر</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="property-link-group" style="display:none;">
+                        <a href="#" id="property-link" target="_blank" style="display:inline-flex; align-items:center; gap:8px; padding:10px 15px; background:#17a2b8; color:white; border-radius:6px; text-decoration:none; font-size:13px; font-weight:bold;">
+                            🏠 مشاهده در سامانه املاک
+                        </a>
+                    </div>
+                    <div class="form-group">
                         <label>فیلدهای سفارشی (عمومی)</label>
                         <div id="custom-fields-list"></div>
                         <button type="button" class="btn-add-field" onclick="addCustomFieldTo('general')">➕ افزودن فیلد</button>
@@ -1075,7 +1100,7 @@ let linkCounts = {};
 let unitsData = [];
         let currentFilteredData = null;
 let currentIsFiltered = false;
-
+let currentPropertyId = null;
 
 async function loadMeasurementUnits() {
     try {
@@ -1184,6 +1209,10 @@ linkCounts = await countsRes.json();
         showToast('خطا در بارگذاری', 'error');
     }
 } 
+
+
+
+
 function startSearchComponent() {
     initBaseDataSearch(
         {
@@ -1798,13 +1827,16 @@ function openEditModal(node) {
 
     const level = getGoodsLevel(node);
 
-    if (level === 3) {
+     if (level === 3) {
         updateModalTabsVisibility(3, false);
         loadGoodsDetailsForEdit(node.id).then(() => {
             const isVehicle = currentGoodsDetails?.is_vehicle === 1;
             document.getElementById('detail-is-vehicle').checked = isVehicle;
             const vehicleTab = document.querySelector('.modal-tab[data-tab="vehicle"]');
             if (vehicleTab) vehicleTab.style.display = isVehicle ? 'flex' : 'none';
+
+            // ✅ جدید: لود is_property
+            loadPropertyFlag(node.id);
         });
     } else {
         updateModalTabsVisibility(level, false);
@@ -1820,6 +1852,19 @@ function onVehicleToggleChange() {
         switchModalTab('details');
     }
 }
+
+function onPropertyToggleChange() {
+    const isProperty = document.getElementById('detail-is-property').checked;
+    const typeGroup = document.getElementById('property-type-group');
+    if (typeGroup) typeGroup.style.display = isProperty ? 'block' : 'none';
+
+    // ✅ جدید: نمایش/مخفی کردن دکمه «مشاهده»
+    const linkGroup = document.getElementById('property-link-group');
+    if (linkGroup) {
+        linkGroup.style.display = isProperty && currentPropertyId ? 'block' : 'none';
+    }
+}
+
 function closeModal() {
     document.getElementById('modal-overlay').classList.remove('open');
     editingNode = null;
@@ -2530,6 +2575,45 @@ async function saveMove() {
     }
 }
 
+async function loadPropertyFlag(goodsId) {
+    try {
+        const res = await fetch(`/api/goods/${goodsId}/details`, {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await res.json();
+
+        const isProperty = data.is_property === 1;
+        const propertyType = data.property_type || '';
+        const propertyId = data.property_id || null;   // ✅ جدید
+
+        // ✅ ذخیره property_id
+        currentPropertyId = propertyId;
+
+        const checkbox = document.getElementById('detail-is-property');
+        if (checkbox) checkbox.checked = isProperty;
+
+        const typeSelect = document.getElementById('detail-property-type');
+        if (typeSelect) typeSelect.value = propertyType;
+
+        const group = document.getElementById('property-type-group');
+        if (group) group.style.display = isProperty ? 'block' : 'none';
+
+        // ✅ نمایش/مخفی کردن دکمه «مشاهده»
+        const linkGroup = document.getElementById('property-link-group');
+        const link = document.getElementById('property-link');
+
+        if (linkGroup && link) {
+            if (isProperty && propertyId) {
+                link.href = `/real-estate.html?id=${propertyId}`;
+                linkGroup.style.display = 'block';
+            } else {
+                linkGroup.style.display = 'none';
+            }
+        }
+    } catch (e) {
+        console.error('loadPropertyFlag error:', e);
+    }
+}
 // بستن مدال با کلیک بیرون
 document.getElementById('move-modal')?.addEventListener('click', (e) => {
     if (e.target.id === 'move-modal') closeMoveModal();

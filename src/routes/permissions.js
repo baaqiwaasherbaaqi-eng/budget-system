@@ -74,6 +74,18 @@ export async function handlePermissions(request, env, ctx, url) {
           { key: "municipality_info.edit", label: "ویرایش مشخصات شهرداری" },
         ],
       },
+{
+  title: "املاک",
+  icon: "🏠",
+  keys: [
+    { key: "real_estate.view", label: "مشاهده املاک" },
+    { key: "real_estate.add", label: "افزودن ملک" },
+    { key: "real_estate.edit", label: "ویرایش ملک" },
+    { key: "real_estate.delete", label: "حذف ملک" },
+    { key: "real_estate.export", label: "خروجی املاک" },
+  ],
+},
+
     ];
 
     return jsonOk(groups);

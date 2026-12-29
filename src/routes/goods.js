@@ -7,7 +7,9 @@ import { logAction } from "../middleware/logger.js";
 import { requireAuth, jsonOk, jsonError } from "../utils/auth-guard.js";
 
 export async function handleGoods(request, env, ctx, url) {
+  // ============================================
   // GET: جزئیات یک کالا + اشخاص مربوط
+  // ============================================
   if (
     url.pathname.match(/^\/api\/goods\/\d+\/details$/) &&
     request.method === "GET"
@@ -20,6 +22,20 @@ export async function handleGoods(request, env, ctx, url) {
 
       const details = await env.DB.prepare(
         "SELECT * FROM goods_details WHERE base_data_id = ?"
+      )
+        .bind(goodsId)
+        .first();
+
+      // ✅ خواندن is_property و property_type از base_data
+      const baseData = await env.DB.prepare(
+        "SELECT is_property, property_type FROM base_data WHERE id = ?"
+      )
+        .bind(goodsId)
+        .first();
+
+      // ✅ جدید: گرفتن property_id از properties
+      const propData = await env.DB.prepare(
+        "SELECT id FROM properties WHERE base_data_id = ?"
       )
         .bind(goodsId)
         .first();
@@ -112,6 +128,9 @@ export async function handleGoods(request, env, ctx, url) {
         persons: persons.results || [],
         tires: tires.results || [],
         batteries: batteries.results || [],
+        is_property: baseData?.is_property || 0,
+        property_type: baseData?.property_type || null,
+        property_id: propData?.id || null,   // ✅ جدید
       });
     } catch (error) {
       console.error("goods details GET error:", error);
@@ -119,7 +138,9 @@ export async function handleGoods(request, env, ctx, url) {
     }
   }
 
+  // ============================================
   // POST: ذخیره جزئیات کالا (upsert)
+  // ============================================
   if (
     url.pathname.match(/^\/api\/goods\/\d+\/details$/) &&
     request.method === "POST"
@@ -162,9 +183,65 @@ export async function handleGoods(request, env, ctx, url) {
         vehicle_custom_fields,
         current_km,
         notes,
+        is_property,
+        property_type,
       } = body;
 
       const nowShamsi = toShamsi(new Date());
+
+      // ذخیره is_property و property_type در base_data
+      if (is_property !== undefined || property_type !== undefined) {
+        await env.DB.prepare(
+          "UPDATE base_data SET is_property = ?, property_type = ? WHERE id = ?"
+        )
+          .bind(is_property ? 1 : 0, property_type || null, goodsId)
+          .run();
+      }
+
+      // ✅ جدید: برای برگرداندن property_id
+      let createdPropertyId = null;
+
+      // خودکار ساخت/آپدیت پرونده ملک
+      if (is_property) {
+        const goodsInfo = await env.DB.prepare(
+          "SELECT title, code FROM base_data WHERE id = ?"
+        )
+          .bind(goodsId)
+          .first();
+
+        const existingProp = await env.DB.prepare(
+          "SELECT id FROM properties WHERE base_data_id = ?"
+        )
+          .bind(goodsId)
+          .first();
+
+        if (!existingProp && goodsInfo) {
+          const insertResult = await env.DB.prepare(
+            `INSERT INTO properties 
+             (base_data_id, property_type, title, created_at_shamsi, updated_at_shamsi, created_by)
+             VALUES (?, ?, ?, ?, ?, ?)`
+          )
+            .bind(
+              goodsId,
+              property_type || "other",
+              goodsInfo.title || "ملک بدون عنوان",
+              nowShamsi,
+              nowShamsi,
+              auth.userData.userId
+            )
+            .run();
+
+          createdPropertyId = insertResult.meta.last_row_id;
+        } else if (existingProp && property_type) {
+          await env.DB.prepare(
+            "UPDATE properties SET property_type = ? WHERE id = ?"
+          )
+            .bind(property_type, existingProp.id)
+            .run();
+
+          createdPropertyId = existingProp.id;
+        }
+      }
 
       const jsonify = (val) => {
         if (val === null || val === undefined) return null;
@@ -274,17 +351,49 @@ export async function handleGoods(request, env, ctx, url) {
           "goods_details_saved",
           "goods",
           goodsId,
-          { asset_number }
+          { asset_number, is_property }
         )
       );
-      return jsonOk({ success: true });
+      return jsonOk({
+        success: true,
+        property_id: createdPropertyId,
+      });
     } catch (error) {
       console.error("goods details POST error:", error);
       return jsonError(error.message, 500);
     }
   }
 
+  // ============================================
+  // POST: تنظیم is_property برای کالا (اختیاری)
+  // ============================================
+  if (
+    url.pathname.match(/^\/api\/goods\/\d+\/property-flag$/) &&
+    request.method === "POST"
+  ) {
+    try {
+      const auth = await requireAuth(request, env, ["admin", "manager"]);
+      if (!auth.ok) return auth.response;
+
+      const goodsId = parseInt(url.pathname.split("/")[3]);
+      const { is_property, property_type } = await request.json();
+
+      await env.DB.prepare(
+        "UPDATE base_data SET is_property = ?, property_type = ? WHERE id = ?"
+      )
+        .bind(is_property ? 1 : 0, property_type || null, goodsId)
+        .run();
+
+      return jsonOk({ success: true });
+    } catch (error) {
+      console.error("goods property-flag POST error:", error);
+      return jsonError(error.message, 500);
+    }
+  }
+
+  // ============================================
   // POST: افزودن شخص به کالا
+  // ============================================
   if (
     url.pathname.match(/^\/api\/goods\/\d+\/persons$/) &&
     request.method === "POST"
@@ -322,7 +431,9 @@ export async function handleGoods(request, env, ctx, url) {
     }
   }
 
+  // ============================================
   // GET: لیست لاستیک‌های یک کالا
+  // ============================================
   if (
     url.pathname.match(/^\/api\/goods\/\d+\/tires$/) &&
     request.method === "GET"
@@ -343,7 +454,9 @@ export async function handleGoods(request, env, ctx, url) {
     }
   }
 
+  // ============================================
   // POST: ذخیره bulk لاستیک‌ها
+  // ============================================
   if (
     url.pathname.match(/^\/api\/goods\/\d+\/tires$/) &&
     request.method === "POST"
@@ -425,7 +538,9 @@ export async function handleGoods(request, env, ctx, url) {
     }
   }
 
+  // ============================================
   // GET: لیست باتری‌های یک کالا
+  // ============================================
   if (
     url.pathname.match(/^\/api\/goods\/\d+\/batteries$/) &&
     request.method === "GET"
@@ -446,7 +561,9 @@ export async function handleGoods(request, env, ctx, url) {
     }
   }
 
+  // ============================================
   // POST: ذخیره bulk باتری‌ها
+  // ============================================
   if (
     url.pathname.match(/^\/api\/goods\/\d+\/batteries$/) &&
     request.method === "POST"
@@ -533,7 +650,9 @@ export async function handleGoods(request, env, ctx, url) {
     }
   }
 
+  // ============================================
   // GET: لیست وظایف یک شخص در یک کالا
+  // ============================================
   if (
     url.pathname.match(/^\/api\/goods\/persons\/\d+\/tasks$/) &&
     request.method === "GET"
@@ -588,7 +707,9 @@ export async function handleGoods(request, env, ctx, url) {
     }
   }
 
+  // ============================================
   // POST: ذخیره وظایف انتخاب‌شده
+  // ============================================
   if (
     url.pathname.match(/^\/api\/goods\/persons\/\d+\/tasks$/) &&
     request.method === "POST"

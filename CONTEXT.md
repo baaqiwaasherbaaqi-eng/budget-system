@@ -471,3 +471,95 @@ if (allIdsToClean.length > 0) {
     ).bind(...chunk).run();
   }
 }
+
+
+## 🔥 Refactor (1405/08/30)
+
+- `index.js` از ۱۴۱۰۰ خط به ~۲۵۰ خط کاهش یافت
+- ~۵۰ فایل ماژولار: `routes/`, `middleware/`, `utils/`, `services/`, `config/`
+- باگ‌های رفع‌شده:
+  - `toPersianNumbers` تعریف نشده
+  - `exec_check` بی‌معنی
+  - `employees/:id` INSERT/UPDATE گم شده
+  - `organization_id=1` هاردکد
+  - `organization = position` باگ
+  - `organizations-chart` O(n×m) → O(n)
+  - `economic-rates` DELETE all rates
+  - کد مرده در `persons`, `organizations`, `revisions`
+- `requireAuth` helper (کاهش ~۲۰۰۰ خط تکرار)
+- ترتیب route ها برای sub-routes (decrees, dependents, loans, ...)
+
+- Migration 067 — neighborhoods ✅
+
+## 🔥 ماژول املاک (Real Estate) — Migration 068
+
+### جدول جدید: `properties`
+| ستون | توضیح |
+|---|---|
+| `id` | شناسه |
+| `base_data_id` | FK اختیاری به `base_data` (اگه از کالا اومده) |
+| `property_type` | نوع دارایی: land/building/hall/highway/street/passage/sidewalk/other |
+| `title` | عنوان ملک |
+| `address` | آدرس |
+| `utm_x1..y4` | مختصات UTM (۴ نقطه) |
+| `has_document` | سند ثبتی دارد؟ (0/1) |
+| `document_district`, `document_main_no`, `document_sub_no` | مشخصات ثبتی |
+| `previous_owner_name`, `previous_owner_phone` | مالک قبل |
+| `previous_usage_type`, `current_usage_type` | نوع کاربری قبل/فعلی |
+| `total_area`, `land_area`, `building_area` | متراژ (متر مربع) |
+| `structure_type` | نوع ساخت: concrete/steel/brick/adobe/other |
+| `acquisition_date_shamsi` | تاریخ تملک |
+| `structure_age_at_acquisition` | عمر سازه در زمان تملک (سال) |
+| `expert_price`, `agreed_price`, `price_difference` | اطلاعات مالی (ریال) |
+| `operation_date_shamsi` | تاریخ بهره‌برداری |
+| `documents_archive` | آرشیو مدارک |
+| `area_in_project`, `project_title`, `area_outside_project` | طرح عمرانی |
+| `notes` | یادداشت |
+| `extra_data`, `created_at_shamsi`, `updated_at_shamsi`, `created_by`, `updated_by` | متادیتا |
+
+### ستون‌های جدید `base_data`
+- `is_property` (INTEGER 0/1) — چک‌باکس «جزو املاک»
+- `property_type` (TEXT) — نوع ملک
+
+### Permission ها
+- `real_estate.view` — مشاهده
+- `real_estate.add` — افزودن
+- `real_estate.edit` — ویرایش
+- `real_estate.delete` — حذف
+- `real_estate.export` — خروجی
+
+### نقش‌ها
+- `admin`, `manager`: همه
+- `expert`: view + add + edit
+- `viewer`: view
+
+### Backend
+- `src/routes/real-estate.js` — CRUD کامل + `/constants` + `/summary`
+- `src/routes/goods.js` — `POST /details` → خودکار ساخت/آپدیت پرونده ملک + برگرداندن `property_id`
+- `src/routes/goods.js` — `GET /details` → برگرداندن `property_id`
+- `src/index.js` — `handleRealEstate` + `/api/real-estate` + `staticPaths`
+
+### Frontend
+- `public/real-estate.html` — صفحه‌ی کامل (فرم ۳۵+ فیلد + جدول + فیلتر + Excel)
+- `public/goods.html` — چک‌باکس «جزو املاک» + dropdown نوع + دکمه «مشاهده در سامانه املاک»
+- `public/goods-details.js` — `is_property` و `property_type` در `body`
+- `public/sidebar.js` — آیتم منو + breadcrumb + top-bar
+- `public/base-info.html` — کارت «سامانه املاک»
+- `public/dashboard.html` — کارت «سامانه املاک»
+
+### API ها
+- `GET /api/real-estate` — لیست املاک (فیلتر: `property_type`, `has_document`, `q`, `neighborhood_id`)
+- `GET /api/real-estate/:id` — یک ملک
+- `POST /api/real-estate` — افزودن
+- `PUT /api/real-estate/:id` — ویرایش
+- `DELETE /api/real-estate/:id` — حذف
+- `GET /api/real-estate/constants` — `property_types`, `structure_types` (بدون auth)
+- `GET /api/real-estate/summary` — خلاصه آماری
+- `POST /api/goods/:id/property-flag` — تنظیم سریع `is_property`
+
+### منطق خودکار
+- **چک‌باکس املاک در `goods`** → `base_data.is_property = 1` + `property_type`
+- **اگه `is_property = 1`** → خودکار پرونده ملک در `properties` بساز (ناقص: `base_data_id`, `property_type`, `title`)
+- **اگه پرونده از قبل هست** → فقط `property_type` رو آپدیت کن
+- **دکمه «مشاهده در سامانه املاک»** توی `goods` → لینک به `/real-estate.html?id=XXX`
+

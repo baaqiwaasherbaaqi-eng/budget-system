@@ -86,6 +86,12 @@ async function renderSidebar() {
       url: "/base-info.html",
       permission: "base_info.view",
     },
+  {
+  icon: "🏠",
+  title: "سامانه املاک",
+  url: "/real-estate.html",
+  permission: "real_estate.view",
+},
     {
       icon: "👥",
       title: hasPermission('persons.view') ? "اشخاص" : "پرونده من",
@@ -425,6 +431,11 @@ function renderBreadcrumb() {
       title: "کالا و خدمات",
       parent: "/base-info.html",
     },
+        "/real-estate.html": {
+      icon: "🏠",
+      title: "سامانه املاک",
+      parent: "/base-info.html",
+    },
     "/persons.html": {
       icon: "👥",
       title: "اشخاص",
@@ -606,6 +617,11 @@ function renderBreadcrumb() {
     "/goods.html": {
       icon: "📦",
       title: "کالا و خدمات",
+      parent: "/base-info.html",
+    },
+        "/real-estate.html": {
+      icon: "🏠",
+      title: "سامانه املاک",
       parent: "/base-info.html",
     },
     "/persons.html": {
@@ -859,6 +875,7 @@ function renderTopBar() {
     "/accounting.html": { icon: "📒", title: "حسابداری" },
     "/budget-types.html": { icon: "🏷️", title: "نوع اعتبار و مصرف" },
     "/goods.html": { icon: "📦", title: "کالا و خدمات" },
+        "/real-estate.html": { icon: "🏠", title: "سامانه املاک" },
     "/economic-rates.html": { icon: "📊", title: "نرخ‌های اقتصادی" },
   };
 

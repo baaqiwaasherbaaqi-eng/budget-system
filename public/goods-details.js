@@ -453,7 +453,11 @@ async function saveGoodsDetails() {
         purchase_price: parseRialValue('detail-purchase-price') || null,
         custom_fields: customFieldsArray.filter(f => f.key && f.key.trim()),
         is_vehicle: document.getElementById('detail-is-vehicle').checked ? 1 : 0,
-        notes: document.getElementById('detail-notes').value.trim() || null
+              
+        notes: document.getElementById('detail-notes').value.trim() || null,
+          // ✅ جدید: is_property و property_type
+        is_property: document.getElementById('detail-is-property')?.checked || false,
+        property_type: document.getElementById('detail-property-type')?.value || null,
     };
     if (body.is_vehicle) {
 

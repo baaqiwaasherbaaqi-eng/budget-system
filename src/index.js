@@ -34,6 +34,9 @@ import { handleBaseData } from "./routes/base-data/index.js";
 import { handleOperational } from "./routes/operational.js";
 import { handleLoans } from "./routes/payroll/loans.js";
 import { handleDeductions } from "./routes/payroll/deductions.js";
+import { handleRealEstate } from "./routes/real-estate.js";
+
+
 // ============================================
 // ترتیب مهمه! route های خاص‌تر اول
 // ============================================
@@ -125,8 +128,15 @@ const routes = [
   // Operational
   { prefix: "/api/operational", handler: handleOperational },
 
+
+// routes array (قبل از base-data):
+{ prefix: "/api/real-estate", handler: handleRealEstate },
+
   // Base Data
   { prefix: "/api/base-data", handler: handleBaseData },
+
+
+
 ];
 
 // ============================================
@@ -173,6 +183,7 @@ const staticPaths = [
   "/d3.min.js",
   "/d3-org-chart@3.js",
   "/d3-flextree.js",
+  "/real-estate.html",
 ];
 
 // ============================================
