@@ -13,6 +13,22 @@
             box-sizing: border-box;
         }
 
+        .info-card {
+    position: relative;   /* برای arrow */
+}
+
+.info-card.has-children {
+    cursor: pointer;
+}
+
+.info-card.has-children:hover {
+    border-color: #17a2b8;
+}
+
+.info-card.has-children::before {
+    background: #17a2b8;
+}
+
         body {
             font-family: 'Vazirmatn', Tahoma, sans-serif;
             background: #f0f2f5;
@@ -259,14 +275,19 @@
                 roles: ['admin', 'manager'],
                 status: 'ready'
             },
-                        {
-                icon: '🏠',
-                title: 'سامانه املاک',
-                desc: 'مدیریت املاک و دارایی‌های شهرداری (نوع، متراژ، سند، مالکیت، طرح عمرانی)',
-                url: '/real-estate.html',
-                roles: ['admin', 'manager', 'expert'],
-                status: 'ready'
-            },
+                   {
+    icon: '🏠',
+    title: 'سامانه املاک',
+    desc: 'مدیریت املاک، فرآیند تملک، کارشناسان',
+    roles: ['admin', 'manager', 'expert'],
+    status: 'ready',
+    children: [
+        { icon: '📋', title: 'لیست املاک', url: '/real-estate.html' },
+        { icon: '🏗️', title: 'فرآیند تملک', url: '/acquisition.html' },
+        { icon: '⚖️', title: 'کارشناسان رسمی', url: '/official-experts.html' },
+        { icon: '📥', title: 'کارتابل من', url: '/inbox.html' },
+    ],
+},
             {
                 icon: '👥',
                 title: 'اشخاص',
@@ -308,29 +329,98 @@
         const visibleSections = allSections.filter(s => s.roles.includes(user.role));
 
         visibleSections.forEach(section => {
-            const card = document.createElement('div');
-            card.className = 'info-card';
+    const card = document.createElement('div');
+    card.className = 'info-card';
 
-            if (section.status === 'ready') {
-                card.onclick = () => window.location.href = section.url;
-            } else {
-                card.onclick = () => alert('این بخش به زودی اضافه می‌شود');
-                card.style.opacity = '0.7';
-            }
+    // ✅ اگه children داره، منو باز کن
+    if (section.children && section.children.length > 0) {
+        card.classList.add('has-children');
+        card.onclick = (e) => {
+            e.stopPropagation();
+            openCardMenu(card, section.children);
+        };
+    } else if (section.status === 'ready') {
+        card.onclick = () => window.location.href = section.url;
+    } else {
+        card.onclick = () => alert('این بخش به زودی اضافه می‌شود');
+        card.style.opacity = '0.7';
+    }
 
-            const statusHtml = section.status === 'ready'
-                ? '<span class="status status-ready">✅ آماده</span>'
-                : '<span class="status status-pending">⏳ به زودی</span>';
+    const statusHtml = section.status === 'ready'
+        ? '<span class="status status-ready">✅ آماده</span>'
+        : '<span class="status status-pending">⏳ به زودی</span>';
 
-            card.innerHTML = `
-                <span class="icon">${section.icon}</span>
-                <h3>${section.title}</h3>
-                <p>${section.desc}</p>
-                ${statusHtml}
-            `;
+    const arrowHtml = section.children ? '<span style="position:absolute; bottom:10px; left:50%; transform:translateX(-50%); font-size:10px; color:#667eea; opacity:0.6;">▼</span>' : '';
 
-            cardsGrid.appendChild(card);
-        });
+    card.innerHTML = `
+        <span class="icon">${section.icon}</span>
+        <h3>${section.title}</h3>
+        <p>${section.desc}</p>
+        ${statusHtml}
+        ${arrowHtml}
+    `;
+
+    cardsGrid.appendChild(card);
+});
+
+
+// ============================================
+// منوی کارت (children)
+// ============================================
+function openCardMenu(card, children) {
+    closeAllCardMenus();
+
+    const menu = document.createElement('div');
+    menu.className = 'card-menu';
+    menu.id = 'active-card-menu';
+    menu.style.cssText = 'position:fixed; background:white; border-radius:12px; box-shadow:0 10px 40px rgba(0,0,0,0.25); padding:8px; z-index:10000; min-width:220px;';
+
+    children.forEach(child => {
+        const item = document.createElement('button');
+        item.style.cssText = 'display:flex; align-items:center; gap:12px; width:100%; padding:12px 16px; background:transparent; border:none; border-radius:8px; cursor:pointer; font-family:Vazirmatn,Tahoma,sans-serif; font-size:14px; color:#333; text-align:right; transition:background 0.15s;';
+        item.onmouseover = () => { item.style.background = '#eef1ff'; item.style.color = '#667eea'; };
+        item.onmouseout = () => { item.style.background = 'transparent'; item.style.color = '#333'; };
+        item.innerHTML = `
+            <span style="font-size:18px; width:24px; text-align:center;">${child.icon}</span>
+            <span style="font-weight:500;">${child.title}</span>
+        `;
+        item.onclick = (e) => {
+            e.stopPropagation();
+            closeAllCardMenus();
+            window.location.href = child.url;
+        };
+        menu.appendChild(item);
+    });
+
+    document.body.appendChild(menu);
+
+    requestAnimationFrame(() => {
+        const cardRect = card.getBoundingClientRect();
+        const menuRect = menu.getBoundingClientRect();
+
+        let left = cardRect.left + (cardRect.width / 2) - (menuRect.width / 2);
+        let top = cardRect.bottom + 8;
+
+        if (left < 10) left = 10;
+        if (left + menuRect.width > window.innerWidth - 10) {
+            left = window.innerWidth - menuRect.width - 10;
+        }
+        if (top + menuRect.height > window.innerHeight - 10) {
+            top = cardRect.top - menuRect.height - 8;
+        }
+
+        menu.style.left = left + 'px';
+        menu.style.top = top + 'px';
+    });
+
+    setTimeout(() => {
+        document.addEventListener('click', closeAllCardMenus, { once: true });
+    }, 100);
+}
+
+function closeAllCardMenus() {
+    document.querySelectorAll('.card-menu').forEach(m => m.remove());
+}
     </script>
 </body>
 

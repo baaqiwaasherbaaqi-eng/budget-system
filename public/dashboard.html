@@ -425,12 +425,17 @@ const allMenus = [
     url: "/base-info.html",
     permission: "base_info.view",
   },
-    {
+     {
     icon: "🏠",
     title: "سامانه املاک",
-    desc: "مدیریت املاک و دارایی‌های شهرداری",
-    url: "/real-estate.html",
+    desc: "مدیریت املاک، فرآیند تملک، کارشناسان",
     permission: "real_estate.view",
+    children: [
+      { icon: "📋", title: "لیست املاک", url: "/real-estate.html", permission: "real_estate.view" },
+      { icon: "🏗️", title: "فرآیند تملک", url: "/acquisition.html", permission: "acquisition.view" },
+      { icon: "⚖️", title: "کارشناسان رسمی", url: "/official-experts.html", permission: "acquisition.view" },
+      { icon: "📥", title: "کارتابل من", url: "/inbox.html", permission: null },
+    ],
   },
   {
     icon: "💼",

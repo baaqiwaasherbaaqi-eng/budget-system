@@ -1,8 +1,11 @@
+
+
+```markdown
 # پروژه: سامانه بودجه شهرداری
 
-## تاریخ آخرین آپدیت: 1405/08/29
+## تاریخ آخرین آپدیت: 1405/10/08
 
-## وضعیت: بخش ۷ (اشخاص) ✅ + بخش ۸ (Permission) ✅ + ایمپورت اکسل ✅ + Drag & Drop ✅ + جستجو و فیلتر سطح ✅ + Ctrl+S ✅ + نرخ‌های اقتصادی ✅ + ارتباطات طبقه‌بندی اقتصادی ✅
+## وضعیت: بخش ۷ (اشخاص) ✅ + بخش ۸ (Permission) ✅ + ایمپورت اکسل ✅ + Drag & Drop ✅ + جستجو و فیلتر سطح ✅ + Ctrl+S ✅ + نرخ‌های اقتصادی ✅ + ارتباطات طبقه‌بندی اقتصادی ✅ + **ماژول املاک ✅** + **Refactor ماژولار ✅**
 
 
 ## کارهای انجام شده:
@@ -125,7 +128,7 @@
 - [x] **Migration 055 — جزئیات کالا (`goods_details`)** ✅
   - [x] جدول `goods_details` (asset_number, purchase_date, storage, price, is_vehicle, service standards, fuel standard, custom_fields, ...)
   - [x] جدول `goods_persons` (اشخاص مربوط به کالا)
-- [x] **Migration 058 — عمر مستقل لاستیک‌ها و باتری‌ها** ✅ (جدید)
+- [x] **Migration 058 — عمر مستقل لاستیک‌ها و باتری‌ها** ✅
   - [x] جدول `goods_tires` (عمر مستقل هر لاستیک)
   - [x] جدول `goods_batteries` (عمر مستقل هر باتری)
   - [x] `ALTER TABLE goods_details` → افزودن `current_km` + `current_km_updated_at_shamsi`
@@ -138,8 +141,7 @@
   - [x] `GET /api/goods/:id/details` حالا `tires` و `batteries` را هم برمی‌گرداند
   - [x] UI: تب «مشخصات خودرو» → بخش لاستیک‌ها + باتری‌ها + کیلومتر فعلی
   - [x] `goods-details.js` → توابع کامل رندر/ویرایش/ذخیره لاستیک و باتری
-
-- [x] **ارتباطات طبقه‌بندی اقتصادی (economic_links) — Migration 059** ✅ (جدید)
+- [x] **ارتباطات طبقه‌بندی اقتصادی (economic_links) — Migration 059** ✅
   - [x] جدول `economic_links` با `person` + `inherit` + `is_excluded`
   - [x] ۴ نوع ارتباط: `goods`، `organization`، `decree_type`، `person`
   - [x] منطق inherit (اعمال روی همه زیرمجموعه‌ها) برای person
@@ -149,349 +151,20 @@
   - [x] badgeهای batch روی درخت و جدول (📦 🏢 📜 👤)
   - [x] دکمه 🔗 در هر دو نما (درخت + جدول)
   - [x] کلیک روی badge → مدال باز می‌شه روی همون تب
-
-
-- [x] **ایمپورت اشخاص از اکسل (شاخه سطح ۳ → ۴) + فایل نمونه داینامیک (۲ شیت) + گزارش دقیق خطاها** ✅ (جدید)
-
-## 🔥 بخش جدید: نرخ‌های اقتصادی (economic_rates)
-
-## 🔥 بخش جدید: ارتباطات طبقه‌بندی اقتصادی (economic_links)
-
-### جدول: `economic_links`
-| ستون | توضیح |
-|---|---|
-| `economic_id` | ردیف اقتصادی (مرکز) — FK به `base_data(id)` |
-| `link_type` | `goods` / `organization` / `decree_type` / `person` |
-| `target_id` | شناسه مقصد |
-| `target_code`, `target_title` | denormalized برای نمایش سریع |
-| `inherit` | 0 = فقط خودش، 1 = خودش + همه زیرمجموعه‌ها (فقط person) |
-| `is_excluded` | 0 = عادی، 1 = از inherit بالاتر حذف شده (فقط person) |
-| `sort_order`, `is_active` | ترتیب و وضعیت |
-
-**کلید یکتا:** `(economic_id, link_type, target_id)`
-
-### منطق inherit (ارثی)
-- کاربر یه شاخه (سطح ۱-۳) تیک می‌زنه + inherit فعال می‌کنه
-- فقط همون ردیف با `inherit=1` ذخیره می‌شه
-- موقع محاسبه (`effective`)، همه سطح ۴های زیردرخت به‌صورت dynamic اضافه می‌شن
-- مزیت: اگه بعداً شخص جدیدی به اون شاخه اضافه بشه، خودکار شامل می‌شه
-
-### منطق is_excluded (override منفی)
-- اگه یه شخص از inherit بالاتر اومده باشه، کاربر می‌تونه تیکش رو برداره
-- یه ردیف با `is_excluded=1` ذخیره می‌شه
-- موقع محاسبه، از نتیجه حذف می‌شه
-
-### APIها:
-- `GET /api/economic-links?economic_id=X&link_type=Y` — لیست خام
-- `POST /api/economic-links` — bulk insert/update (با `items` یا `target_ids`)
-- `DELETE /api/economic-links/:id` — حذف
-- `GET /api/economic-links/summary` — شمارش برای badgeها (batch)
-- `GET /api/economic-links/effective/:economic_id` — **جدید**: لیست نهایی شخص‌ها با احتساب inherit/exclusion
-
-### فایل‌ها:
-- `migrations/059_economic_links_person.sql`
-- `index.js` (بخش economic-links بازنویسی شد)
-- `public/economic-classifications.html` (CSS + HTML مدال + JS)
-
-### نکات UI:
-- **درخت:** دکمه 🔗 کنار ⋮ + badgeها کنار عنوان
-- **جدول:** ستون جدید «ارتباطات» با badgeها + دکمه 🔗
-- **مدال:** ۴ تب (کالا/سازمان/نوع حکم/شخص) + جستجو + درخت با checkbox
-- **درخت مدال:** ایندنت بر اساس عمق + دکمه ▶/▼ + پیش‌فرض همه باز
-- **تیک سرشاخه:** همه زیرمجموعه‌ها تیک می‌خورن (برای هر ۴ نوع)
-- **inherit:** چک‌باکس دوم کنار هر شخص (👥 همه زیرمجموعه)
-- **override:** اگه از inherit اومده، تیک برداشتن → `is_excluded=1`
-
-### کاربرد در آینده:
-- **محاسبه بودجه:** جمع هزینه بر اساس کالاهای متصل به هر ردیف اقتصادی
-- **تخصیص اعتبار:** سازمان مدیریت‌کننده هزینه → محدودیت تخصیص
-- **احکام کارگزینی:** نوع حکم → شخص → ردیف اقتصادی (اتصال زنجیره‌ای)
-
-### جدول: `economic_rates`
-| ستون | توضیح |
-|---|---|
-| `fiscal_year_id` | اختیاری — NULL = نرخ جاری |
-| `rate_key` | inflation, gasoline_price, gasoline_growth, diesel_price, diesel_growth, salary_growth |
-| `rate_value` | مقدار (عدد) |
-| `rate_type` | percent / amount |
-| `unit` | ٪ / ریال/لیتر |
-| `title`, `description` | عنوان و توضیح نمایشی |
-| `sort_order`, `is_active` | ترتیب و وضعیت |
-
-**کلید یکتا:** `(fiscal_year_id, rate_key)`
-
-### ۶ نرخ تعریف‌شده:
-1. `inflation` — نرخ تورم سالانه (٪)
-2. `gasoline_price` — قیمت بنزین (ریال/لیتر)
-3. `gasoline_growth` — درصد رشد سالانه بنزین (٪)
-4. `diesel_price` — قیمت گازوئیل (ریال/لیتر)
-5. `diesel_growth` — درصد رشد سالانه گازوئیل (٪)
-6. `salary_growth` — درصد رشد حقوق (٪)
-
-### APIها:
-- `GET /api/economic-rates?fiscal_year_id=X` — لیست نرخ‌ها (اگه `fiscal_year_id` داده نشه، نرخ جاری برمی‌گرده)
-- `POST /api/economic-rates` — ذخیره bulk (جایگزینی کامل برای سال انتخاب‌شده)
-  - Body: `{ fiscal_year_id, rates: [...] }`
-  - دسترسی: `admin`, `manager`
-
-### فایل‌ها:
-- `migrations/054_economic_rates.sql`
-- `public/economic-rates.html`
-- `public/base-info.html` (کارت جدید)
-- `public/sidebar.js` (منو + breadcrumb + top-bar)
-
-### اتصال به محاسبات (فاز بعد):
-این نرخ‌ها بعداً در محاسبات بودجه استفاده می‌شن:
-- **تورم** → پیش‌بینی افزایش قیمت کالا/خدمات در بودجه سنوات بعد
-- **قیمت سوخت** → محاسبه هزینه سوخت وسایل نقلیه
-- **رشد حقوق** → پیش‌بینی هزینه حقوق و دستمزد
+- [x] **ایمپورت اشخاص از اکسل (شاخه سطح ۳ → ۴) + فایل نمونه داینامیک (۲ شیت) + گزارش دقیق خطاها** ✅
+- [x] **پاک‌سازی خودکار `economic_links` هنگام حذف موجودیت‌ها (Cascade Delete)** ✅
+- [x] **Refactor ماژولار `index.js`** ✅
+  - [x] `index.js` از ۱۴۱۰۰ خط به ~۲۵۰ خط کاهش یافت
+  - [x] ~۵۰ فایل ماژولار: `routes/`, `middleware/`, `utils/`, `services/`, `config/`
+  - [x] باگ‌های رفع‌شده: `toPersianNumbers`, `exec_check`, `employees/:id`, `organization_id=1`, `organization=position`, `organizations-chart O(n×m)→O(n)`, `economic-rates DELETE`, کد مرده در `persons`/`organizations`/`revisions`
+  - [x] `requireAuth` helper (کاهش ~۲۰۰۰ خط تکرار)
+  - [x] ترتیب route ها برای sub-routes (decrees, dependents, loans, deductions, organizations, create-user, user-status, fix-user)
+- [x] **Migration 067 — محله‌ها (`neighborhoods`)** ✅
+- [x] **Migration 068 — ماژول املاک (`real-estate`)** ✅ (جدید)
 
 ---
 
-## 🔥 بخش جدید: ارتباط طبقه‌بندی اقتصادی (economic_links)
-
-### جدول: `economic_links`
-| ستون | توضیح |
-|---|---|
-| `economic_id` | ردیف اقتصادی (مرکز) — FK به `base_data` |
-| `link_type` | goods / organization / decree_type |
-| `target_id` | شناسه مقصد در `base_data` |
-| `target_code`, `target_title` | denormalized برای نمایش سریع |
-| `sort_order`, `is_active` | ترتیب و وضعیت |
-
-**کلید یکتا:** `(economic_id, link_type, target_id)`
-
-### منطق:
-- هر ردیف اقتصادی می‌تونه به **کالا/خدمات**، **سازمان**، و **نوع حکم** وصل بشه
-- همه اجباری نیستن — ممکنه ردیف اقتصادی به هیچی وصل نباشه
-
-### APIها:
-- `GET /api/economic-links?economic_id=X&link_type=Y` — لیست ارتباطات
-- `POST /api/economic-links` — افزودن bulk (`{ economic_id, link_type, target_ids: [...] }`)
-- `DELETE /api/economic-links/:id` — حذف یک ارتباط
-- `GET /api/economic-links/summary` — خلاصه تعداد ارتباطات هر ردیف اقتصادی (برای نمایش در جدول)
-
-### فایل‌ها:
-- `migrations/057_economic_links.sql`
-- `index.js` (APIها)
-
----
-
-## 🔥 بخش جدید: جزئیات کالا (goods_details) + اشخاص مربوط (goods_persons)
-
-### جدول: `goods_details`
-| ستون | توضیح |
-|---|---|
-| `base_data_id` | FK به `base_data` (سطح ۴ کالا) |
-| `asset_number` | شماره اموال |
-| `purchase_date_shamsi`, `operation_date_shamsi` | تاریخ خرید / بهره‌برداری |
-| `storage_location` | محل نگهداری |
-| `purchase_price` | قیمت خرید (ریال) |
-| `is_vehicle` | خودرو است؟ (نمایش تب مشخصات خودرو) |
-| `tire_count`, `tire_basis` | (قدیمی — جایگزین شد با `goods_tires`) |
-| `battery_count`, `battery_last_replace_shamsi` | (قدیمی — جایگزین شد با `goods_batteries`) |
-| `current_km`, `current_km_updated_at_shamsi` | کیلومتر فعلی خودرو (برای محاسبه عمر لاستیک/باتری) |
-| `service_vehicle_standard` | استاندارد سرویس خودرو (JSON: basis, km_value, ...) |
-| `service_oil_filter_standard` | استاندارد سرویس فیلتر روغن |
-| `service_air_filter_standard` | استاندارد سرویس فیلتر هوا |
-| `service_ac_filter_standard` | استاندارد سرویس فیلتر کولر |
-| `service_antifreeze_standard` | استاندارد سرویس ضدیخ |
-| `service_timing_belt_standard` | استاندارد سرویس تسمه تایم |
-| `fuel_standard` | استاندارد سوخت‌گیری (JSON) |
-| `custom_fields` | فیلدهای سفارشی (JSON array) |
-| `vehicle_custom_fields` | فیلدهای سفارشی خودرو (JSON array) |
-| `notes` | یادداشت |
-
-### جدول: `goods_persons`
-| ستون | توضیح |
-|---|---|
-| `base_data_id` | FK به `base_data` (کالا) |
-| `person_id` | FK به `persons` |
-| `task_id` | FK اختیاری به `employee_tasks` (وظیفه مرتبط) |
-| `relation_type` | owner / user / responsible / custodian / other |
-| `notes` | یادداشت |
-
-### APIها:
-- `GET /api/goods/:id/details` — جزئیات + اشخاص + لاستیک‌ها + باتری‌ها
-- `POST /api/goods/:id/details` — ذخیره جزئیات (upsert)
-- `POST /api/goods/:id/persons` — افزودن شخص
-- `DELETE /api/goods/persons/:id` — حذف شخص
-
-### فایل‌ها:
-- `migrations/055_goods_details.sql`
-- `index.js` (APIها)
-- `public/goods.html` (تب‌های مودال: اطلاعات پایه / جزئیات / مشخصات خودرو / اشخاص مربوط)
-- `public/goods-details.js` (منطق)
-- `public/goods-details.css` (استایل)
-
----
-
-## 🔥 بخش جدید: عمر مستقل لاستیک‌ها و باتری‌ها (goods_tires + goods_batteries)
-
-### منطق:
-- هر لاستیک و هر باتری **ردیف عمر مستقل** دارد
-- هر ردیف می‌تونه بر اساس **کیلومتر** یا **تاریخ** (یا هر دو) عمر مفید داشته باشه
-- هر کدوم زودتر به آستانه برسه، هشدار می‌ده
-- لاستیک/باتری تعویض‌شده از لیست فعال حذف نمی‌شه، بلکه به **تاریخچه** می‌ره (`is_active=0`)
-- تاریخچه برای **حسابرسی و ردیابی هزینه** حفظ می‌شه
-
-### جدول: `goods_tires`
-| ستون | توضیح |
-|---|---|
-| `base_data_id` | FK به `base_data` (کالا) |
-| `tire_number` | شماره لاستیک (۱، ۲، ۳...) |
-| `position` | front_left / front_right / rear_left / rear_right / spare |
-| `brand`, `size` | برند و سایز |
-| `install_date_shamsi`, `install_km` | تاریخ و کیلومتر نصب |
-| `expected_life_km`, `expected_life_months` | عمر مفید (کیلومتر / ماه) |
-| `tolerance_km`, `tolerance_months` | تلرانس |
-| `removed_date_shamsi`, `removed_km`, `removal_reason` | اطلاعات تعویض |
-| `is_active` | 1 = در حال استفاده، 0 = تعویض شده |
-| `notes`, `sort_order` | یادداشت و ترتیب |
-
-### جدول: `goods_batteries`
-مشابه `goods_tires` با فیلدهای اضافی:
-- `brand`, `model`, `capacity_amp` (آمپر)
-- `warranty_until_shamsi` (پایان گارانتی)
-
-### محاسبه وضعیت سایش (مشترک):
-```javascript
-calcWearStatus(item, currentKm):
-  - چک کیلومتر: used = currentKm - install_km
-  - چک تاریخ: used = monthsSince(install_date_shamsi)
-  - اگر هر کدام >= limit + tolerance → 🔴 نیاز به تعویض
-  - اگر هر کدام >= limit - tolerance → 🟡 نزدیک تعویض
-  - در غیر این صورت → 🟢 سالم
-
- ### آخرین migration
- - Migration 059 — economic_links با person + inherit + is_excluded ✅
-
-
- ## 🔥 بخش جدید: ایمپورت اشخاص از اکسل (persons_import)
-
-### منطق:
-- کاربر یک شاخه **سطح ۳** انتخاب می‌کند (فقط سطح ۳ مجاز است)
-- فایل اکسل شامل اطلاعات اشخاص است (بدون ستون سطح)
-- همه ردیف‌ها به صورت **سطح ۴** زیر شاخه انتخاب‌شده درج می‌شوند
-- برای هر شخص، یک **کاربر خودکار** با نقش `viewer` ساخته می‌شود (`password_hash='OTP_ONLY'`)
-
-### فایل اکسل نمونه (داینامیک):
-- **API:** `GET /api/persons/import-template` (تولید داینامیک با `XLSX`)
-- **شیت ۱:** `اشخاص` — ۲۴ ستون + ۱ ردیف نمونه واقعی
-- **شیت ۲:** `راهنما` — جدول کامل مقادیر مجاز و نکات
-- ستون‌های اجباری: `full_name`, `national_id`, `mobile`, `person_type`
-- ستون‌های اختیاری: اطلاعات شخصی، تماس، بانکی، ...
-
-### نگاشت مقادیر (نرمال‌سازی):
-- `person_type`: `employee/citizen/legal/foreigner` + فارسی (`کارمند/شهروند/حقوقی/اتباع`)
-- `gender`: `male/female` + فارسی (`مرد/زن`) → ذخیره به صورت **`male`/`female`** (طبق CHECK دیتابیس)
-
-### اعتبارسنجی و اصلاح خودکار:
-- **کد ملی:** حذف کاراکتر غیر عددی + `padStart(10, "0")` اگه کمتر از ۱۰ رقم
-- **موبایل:** حذف کاراکتر غیر عددی + اگه ۱۰ رقم و با `9` شروع شد → `"0" + mobile`
-- **تاریخ تولد:** چک فرمت `YYYY/MM/DD` + بازه معتبر
-- **ایمیل/کد پستی/شبا:** چک فرمت
-- **کد ملی تکراری:** چک در دیتابیس + داخل فایل → ردیف رد می‌شود
-- **گزارش دقیق خطاها:** نام شخص + دلیل دقیق برای هر ردیف ناموفق
-
-### APIها:
-- `GET /api/persons/import-template` — دانلود فایل نمونه (داینامیک با ۲ شیت)
-- `POST /api/persons/import-excel` — ایمپورت گروهی
-  - Body: `{ parent_id, rows: [...] }`
-  - Response: `{ success, total, imported, failed, errors: [{row, name, reason}] }`
-  - دسترسی: `admin`, `manager`
-
-### UI:
-- دکمه «📥 ایمپورت از اکسل» در toolbar `persons.html`
-- مدال با ۲ مرحله:
-  1. انتخاب شاخه سطح ۳ (از درخت — فقط سطح ۳ قابل کلیک)
-  2. دانلود فایل نمونه + آپلود + پیش‌نمایش با اعتبارسنجی زنده (ستون وضعیت)
-- Loading Overlay حین ایمپورت
-- مدال نتیجه با خلاصه (کل/موفق/ناموفق) + لیست دقیق خطاها
-- راهنمای سریع مقادیر مجاز داخل مدال
-
-### فایل‌ها:
-- `index.js` — دو API جدید (بعد از بلوک persons، قبل از economic-classifications)
-- `public/persons.html` — مدال + JS + دکمه
-- `public/persons-import-template.xlsx` — (داینامیک تولید می‌شود، فایل ثابت لازم نیست)
-
-### نکات مهم:
-- **ایمپورت فقط وقتی مجاز است که شاخه انتخاب‌شده سطح ۳ باشد** (نه ۱، ۲ یا ۴)
-- برای هر شخص، خودکار `user` با نقش `viewer` ساخته می‌شود
-- فایل XLSX سمت کلاینت با `<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js">` لود می‌شود
-- گزارش نهایی همه خطاها را با شماره ردیف، نام شخص و دلیل دقیق نشان می‌دهد
-
-
-
-
----
-
-## 🔥 بخش جدید: پاک‌سازی خودکار `economic_links` هنگام حذف موجودیت‌ها (Cascade Delete)
-
-### مشکل:
-وقتی یک موجودیت (شخص / کالا / سازمان / نوع حکم) که به یک ردیف اقتصادی لینک شده بود حذف می‌شد، ردیف‌های جدول `economic_links` مرتبط باقی می‌ماندند و badge مربوطه (📦 🏢 📜 👤) همچنان روی ردیف اقتصادی در `economic-classifications.html` نمایش داده می‌شد — در حالی که موجودیت مقصد دیگر وجود نداشت (لینک یتیم).
-
-### راه‌حل:
-پاک‌سازی آبشاری (cascade) `economic_links` در همان endpointهایی که موجودیت اصلی را حذف می‌کنند، **قبل از** حذف موجودیت اصلی.
-
----
-
-### ۱. `POST /api/persons/bulk-delete` (در `index.js`)
-
-**قبل از** `DELETE FROM persons WHERE id IN (...)`:
-
-```javascript
-// ✅ پاک‌سازی ارتباطات اقتصادی این اشخاص (و زیرمجموعه‌هایشان)
-const collectAllPersonIds = async (rootIds) => {
-  const allIds = new Set(rootIds);
-  const queue = [...rootIds];
-  while (queue.length > 0) {
-    const current = queue.shift();
-    const children = await env.DB.prepare(
-      `SELECT id FROM persons WHERE parent_id = ?`
-    ).bind(current).all();
-    for (const c of (children.results || [])) {
-      if (!allIds.has(c.id)) {
-        allIds.add(c.id);
-        queue.push(c.id);
-      }
-    }
-  }
-  return Array.from(allIds);
-};
-
-const allIdsToClean = await collectAllPersonIds(ids);
-if (allIdsToClean.length > 0) {
-  const CLEAN_CHUNK = 500;
-  for (let i = 0; i < allIdsToClean.length; i += CLEAN_CHUNK) {
-    const chunk = allIdsToClean.slice(i, i + CLEAN_CHUNK);
-    const ph = chunk.map(() => '?').join(',');
-    await env.DB.prepare(
-      `DELETE FROM economic_links WHERE link_type = 'person' AND target_id IN (${ph})`
-    ).bind(...chunk).run();
-  }
-}
-
-
-## 🔥 Refactor (1405/08/30)
-
-- `index.js` از ۱۴۱۰۰ خط به ~۲۵۰ خط کاهش یافت
-- ~۵۰ فایل ماژولار: `routes/`, `middleware/`, `utils/`, `services/`, `config/`
-- باگ‌های رفع‌شده:
-  - `toPersianNumbers` تعریف نشده
-  - `exec_check` بی‌معنی
-  - `employees/:id` INSERT/UPDATE گم شده
-  - `organization_id=1` هاردکد
-  - `organization = position` باگ
-  - `organizations-chart` O(n×m) → O(n)
-  - `economic-rates` DELETE all rates
-  - کد مرده در `persons`, `organizations`, `revisions`
-- `requireAuth` helper (کاهش ~۲۰۰۰ خط تکرار)
-- ترتیب route ها برای sub-routes (decrees, dependents, loans, ...)
-
-- Migration 067 — neighborhoods ✅
-
-## 🔥 ماژول املاک (Real Estate) — Migration 068
+## 🔥 بخش جدید: ماژول املاک (Real Estate) — Migration 068
 
 ### جدول جدید: `properties`
 | ستون | توضیح |
@@ -563,3 +236,536 @@ if (allIdsToClean.length > 0) {
 - **اگه پرونده از قبل هست** → فقط `property_type` رو آپدیت کن
 - **دکمه «مشاهده در سامانه املاک»** توی `goods` → لینک به `/real-estate.html?id=XXX`
 
+### فایل‌ها:
+- `migrations/068_real_estate.sql`
+- `src/routes/real-estate.js` (جدید)
+- `src/routes/goods.js` (update)
+- `src/index.js` (update)
+- `public/real-estate.html` (جدید)
+- `public/goods.html` (update)
+- `public/goods-details.js` (update)
+- `public/sidebar.js` (update)
+- `public/base-info.html` (update)
+- `public/dashboard.html` (update)
+
+---
+
+## 🔥 بخش جدید: نرخ‌های اقتصادی (economic_rates)
+
+### جدول: `economic_rates`
+| ستون | توضیح |
+|---|---|
+| `fiscal_year_id` | اختیاری — NULL = نرخ جاری |
+| `rate_key` | inflation, gasoline_price, gasoline_growth, diesel_price, diesel_growth, salary_growth |
+| `rate_value` | مقدار (عدد) |
+| `rate_type` | percent / amount |
+| `unit` | ٪ / ریال/لیتر |
+| `title`, `description` | عنوان و توضیح نمایشی |
+| `sort_order`, `is_active` | ترتیب و وضعیت |
+
+**کلید یکتا:** `(fiscal_year_id, rate_key)`
+
+### ۶ نرخ تعریف‌شده:
+1. `inflation` — نرخ تورم سالانه (٪)
+2. `gasoline_price` — قیمت بنزین (ریال/لیتر)
+3. `gasoline_growth` — درصد رشد سالانه بنزین (٪)
+4. `diesel_price` — قیمت گازوئیل (ریال/لیتر)
+5. `diesel_growth` — درصد رشد سالانه گازوئیل (٪)
+6. `salary_growth` — درصد رشد حقوق (٪)
+
+### APIها:
+- `GET /api/economic-rates?fiscal_year_id=X` — لیست نرخ‌ها
+- `POST /api/economic-rates` — ذخیره bulk
+  - Body: `{ fiscal_year_id, rates: [...] }`
+  - دسترسی: `admin`, `manager`
+
+### فایل‌ها:
+- `migrations/054_economic_rates.sql`
+- `public/economic-rates.html`
+- `public/base-info.html` (کارت جدید)
+- `public/sidebar.js` (منو + breadcrumb + top-bar)
+
+### اتصال به محاسبات (فاز بعد):
+- **تورم** → پیش‌بینی افزایش قیمت کالا/خدمات در بودجه سنوات بعد
+- **قیمت سوخت** → محاسبه هزینه سوخت وسایل نقلیه
+- **رشد حقوق** → پیش‌بینی هزینه حقوق و دستمزد
+
+---
+
+## 🔥 بخش جدید: ارتباطات طبقه‌بندی اقتصادی (economic_links)
+
+### جدول: `economic_links`
+| ستون | توضیح |
+|---|---|
+| `economic_id` | ردیف اقتصادی (مرکز) — FK به `base_data(id)` |
+| `link_type` | `goods` / `organization` / `decree_type` / `person` |
+| `target_id` | شناسه مقصد |
+| `target_code`, `target_title` | denormalized برای نمایش سریع |
+| `inherit` | 0 = فقط خودش، 1 = خودش + همه زیرمجموعه‌ها (فقط person) |
+| `is_excluded` | 0 = عادی، 1 = از inherit بالاتر حذف شده (فقط person) |
+| `sort_order`, `is_active` | ترتیب و وضعیت |
+
+**کلید یکتا:** `(economic_id, link_type, target_id)`
+
+### منطق inherit (ارثی)
+- کاربر یه شاخه (سطح ۱-۳) تیک می‌زنه + inherit فعال می‌کنه
+- فقط همون ردیف با `inherit=1` ذخیره می‌شه
+- موقع محاسبه (`effective`)، همه سطح ۴های زیردرخت به‌صورت dynamic اضافه می‌شن
+- مزیت: اگه بعداً شخص جدیدی به اون شاخه اضافه بشه، خودکار شامل می‌شه
+
+### منطق is_excluded (override منفی)
+- اگه یه شخص از inherit بالاتر اومده باشه، کاربر می‌تونه تیکش رو برداره
+- یه ردیف با `is_excluded=1` ذخیره می‌شه
+- موقع محاسبه، از نتیجه حذف می‌شه
+
+### APIها:
+- `GET /api/economic-links?economic_id=X&link_type=Y` — لیست خام
+- `POST /api/economic-links` — bulk insert/update
+- `DELETE /api/economic-links/:id` — حذف
+- `GET /api/economic-links/summary` — شمارش برای badgeها
+- `GET /api/economic-links/effective/:economic_id` — لیست نهایی شخص‌ها
+
+### فایل‌ها:
+- `migrations/059_economic_links_person.sql`
+- `src/routes/economic.js`
+- `public/economic-classifications.html`
+
+---
+
+## 🔥 بخش جدید: جزئیات کالا (goods_details) + اشخاص مربوط (goods_persons)
+
+### جدول: `goods_details`
+| ستون | توضیح |
+|---|---|
+| `base_data_id` | FK به `base_data` (سطح ۴ کالا) |
+| `asset_number` | شماره اموال |
+| `purchase_date_shamsi`, `operation_date_shamsi` | تاریخ خرید / بهره‌برداری |
+| `storage_location` | محل نگهداری |
+| `purchase_price` | قیمت خرید (ریال) |
+| `is_vehicle` | خودرو است؟ |
+| `current_km`, `current_km_updated_at_shamsi` | کیلومتر فعلی خودرو |
+| `service_*_standard` | استانداردهای سرویس (JSON) |
+| `fuel_standard` | استاندارد سوخت‌گیری (JSON) |
+| `custom_fields`, `vehicle_custom_fields` | فیلدهای سفارشی (JSON array) |
+| `notes` | یادداشت |
+
+### جدول: `goods_persons`
+| ستون | توضیح |
+|---|---|
+| `base_data_id` | FK به `base_data` (کالا) |
+| `person_id` | FK به `persons` |
+| `relation_type` | owner / user / responsible / custodian / other |
+| `notes` | یادداشت |
+
+### APIها:
+- `GET /api/goods/:id/details` — جزئیات + اشخاص + لاستیک‌ها + باتری‌ها
+- `POST /api/goods/:id/details` — ذخیره جزئیات (upsert)
+- `POST /api/goods/:id/persons` — افزودن شخص
+
+### فایل‌ها:
+- `migrations/055_goods_details.sql`
+- `src/routes/goods.js`
+- `public/goods.html`
+- `public/goods-details.js`
+- `public/goods-details.css`
+
+---
+
+## 🔥 بخش جدید: عمر مستقل لاستیک‌ها و باتری‌ها (goods_tires + goods_batteries)
+
+### منطق:
+- هر لاستیک و هر باتری **ردیف عمر مستقل** دارد
+- هر ردیف می‌تونه بر اساس **کیلومتر** یا **تاریخ** (یا هر دو) عمر مفید داشته باشه
+- هر کدوم زودتر به آستانه برسه، هشدار می‌ده
+- لاستیک/باتری تعویض‌شده از لیست فعال حذف نمی‌شه، بلکه به **تاریخچه** می‌ره (`is_active=0`)
+- تاریخچه برای **حسابرسی و ردیابی هزینه** حفظ می‌شه
+
+### جدول: `goods_tires`
+| ستون | توضیح |
+|---|---|
+| `base_data_id` | FK به `base_data` (کالا) |
+| `tire_number` | شماره لاستیک (۱، ۲، ۳...) |
+| `position` | front_left / front_right / rear_left / rear_right / spare |
+| `brand`, `size` | برند و سایز |
+| `install_date_shamsi`, `install_km` | تاریخ و کیلومتر نصب |
+| `expected_life_km`, `expected_life_months` | عمر مفید |
+| `tolerance_km`, `tolerance_months` | تلرانس |
+| `removed_date_shamsi`, `removed_km`, `removal_reason` | اطلاعات تعویض |
+| `is_active` | 1 = در حال استفاده، 0 = تعویض شده |
+| `notes`, `sort_order` | یادداشت و ترتیب |
+
+### جدول: `goods_batteries`
+مشابه `goods_tires` با فیلدهای اضافی:
+- `brand`, `model`, `capacity_amp` (آمپر)
+- `warranty_until_shamsi` (پایان گارانتی)
+
+### محاسبه وضعیت سایش (مشترک):
+```javascript
+calcWearStatus(item, currentKm):
+  - چک کیلومتر: used = currentKm - install_km
+  - چک تاریخ: used = monthsSince(install_date_shamsi)
+  - اگر هر کدام >= limit + tolerance → 🔴 نیاز به تعویض
+  - اگر هر کدام >= limit - tolerance → 🟡 نزدیک تعویض
+  - در غیر این صورت → 🟢 سالم
+```
+
+### فایل‌ها:
+- `migrations/058_goods_tires_batteries.sql`
+- `src/routes/goods.js`
+- `public/goods-details.js`
+- `public/goods.html`
+
+---
+
+## 🔥 بخش جدید: ایمپورت اشخاص از اکسل (persons_import)
+
+### منطق:
+- کاربر یک شاخه **سطح ۳** انتخاب می‌کند (فقط سطح ۳ مجاز است)
+- فایل اکسل شامل اطلاعات اشخاص است (بدون ستون سطح)
+- همه ردیف‌ها به صورت **سطح ۴** زیر شاخه انتخاب‌شده درج می‌شوند
+- برای هر شخص، یک **کاربر خودکار** با نقش `viewer` ساخته می‌شود (`password_hash='OTP_ONLY'`)
+
+### فایل اکسل نمونه (داینامیک):
+- **API:** `GET /api/persons/import-template` (تولید داینامیک با `XLSX`)
+- **شیت ۱:** `اشخاص` — ۲۴ ستون + ۱ ردیف نمونه واقعی
+- **شیت ۲:** `راهنما` — جدول کامل مقادیر مجاز و نکات
+- ستون‌های اجباری: `full_name`, `national_id`, `mobile`, `person_type`
+- ستون‌های اختیاری: اطلاعات شخصی، تماس، بانکی، ...
+
+### نگاشت مقادیر (نرمال‌سازی):
+- `person_type`: `employee/citizen/legal/foreigner` + فارسی (`کارمند/شهروند/حقوقی/اتباع`)
+- `gender`: `male/female` + فارسی (`مرد/زن`) → ذخیره به صورت **`male`/`female`**
+
+### اعتبارسنجی و اصلاح خودکار:
+- **کد ملی:** حذف کاراکتر غیر عددی + `padStart(10, "0")`
+- **موبایل:** حذف کاراکتر غیر عددی + اگه ۱۰ رقم و با `9` شروع شد → `"0" + mobile`
+- **تاریخ تولد:** چک فرمت `YYYY/MM/DD` + بازه معتبر
+- **ایمیل/کد پستی/شبا:** چک فرمت
+- **کد ملی تکراری:** چک در دیتابیس + داخل فایل → ردیف رد می‌شود
+- **گزارش دقیق خطاها:** نام شخص + دلیل دقیق برای هر ردیف ناموفق
+
+### APIها:
+- `GET /api/persons/import-template` — دانلود فایل نمونه
+- `POST /api/persons/import-excel` — ایمپورت گروهی
+  - Body: `{ parent_id, rows: [...] }`
+  - Response: `{ success, total, imported, failed, errors: [{row, name, reason}] }`
+  - دسترسی: `admin`, `manager`
+
+### فایل‌ها:
+- `src/routes/person-import.js`
+- `public/persons.html`
+
+---
+
+## 🔥 بخش جدید: پاک‌سازی خودکار `economic_links` هنگام حذف موجودیت‌ها (Cascade Delete)
+
+### مشکل:
+وقتی یک موجودیت (شخص / کالا / سازمان / نوع حکم) که به یک ردیف اقتصادی لینک شده بود حذف می‌شد، ردیف‌های جدول `economic_links` مرتبط باقی می‌ماندند و badge مربوطه (📦 🏢 📜 👤) همچنان روی ردیف اقتصادی در `economic-classifications.html` نمایش داده می‌شد — در حالی که موجودیت مقصد دیگر وجود نداشت (لینک یتیم).
+
+### راه‌حل:
+پاک‌سازی آبشاری (cascade) `economic_links` در همان endpointهایی که موجودیت اصلی را حذف می‌کنند، **قبل از** حذف موجودیت اصلی.
+
+### ۱. `POST /api/persons/bulk-delete` (در `src/routes/persons.js`)
+
+**قبل از** `DELETE FROM persons WHERE id IN (...)`:
+
+```javascript
+// ✅ پاک‌سازی ارتباطات اقتصادی این اشخاص (و زیرمجموعه‌هایشان)
+const collectAllPersonIds = async (rootIds) => {
+  const allIds = new Set(rootIds);
+  const queue = [...rootIds];
+  while (queue.length > 0) {
+    const current = queue.shift();
+    const children = await env.DB.prepare(
+      `SELECT id FROM persons WHERE parent_id = ?`
+    ).bind(current).all();
+    for (const c of (children.results || [])) {
+      if (!allIds.has(c.id)) {
+        allIds.add(c.id);
+        queue.push(c.id);
+      }
+    }
+  }
+  return Array.from(allIds);
+};
+
+const allIdsToClean = await collectAllPersonIds(ids);
+if (allIdsToClean.length > 0) {
+  const CLEAN_CHUNK = 500;
+  for (let i = 0; i < allIdsToClean.length; i += CLEAN_CHUNK) {
+    const chunk = allIdsToClean.slice(i, i + CLEAN_CHUNK);
+    const ph = chunk.map(() => '?').join(',');
+    await env.DB.prepare(
+      `DELETE FROM economic_links WHERE link_type = 'person' AND target_id IN (${ph})`
+    ).bind(...chunk).run();
+  }
+}
+```
+
+### ۲. `DELETE /api/base-data/:id` (در `src/routes/base-data/crud.js`)
+
+**قبل از** حذف `base_data`، `economic_links` مرتبط پاک می‌شه (بر اساس `section`/`type`).
+
+---
+
+## 🔥 Refactor ماژولار (1405/08/30)
+
+- `index.js` از ۱۴۱۰۰ خط به ~۲۵۰ خط کاهش یافت
+- ~۵۰ فایل ماژولار: `routes/`, `middleware/`, `utils/`, `services/`, `config/`
+- باگ‌های رفع‌شده:
+  - `toPersianNumbers` تعریف نشده
+  - `exec_check` بی‌معنی
+  - `employees/:id` INSERT/UPDATE گم شده
+  - `organization_id=1` هاردکد
+  - `organization = position` باگ
+  - `organizations-chart` O(n×m) → O(n)
+  - `economic-rates` DELETE all rates
+  - کد مرده در `persons`, `organizations`, `revisions`
+  - `decrees/:id` چک changes
+  - `signatures/:type/:id` whitelist
+- `requireAuth` helper (کاهش ~۲۰۰۰ خط تکرار)
+- ترتیب route ها برای sub-routes (decrees, dependents, loans, deductions, organizations, create-user, user-status, fix-user)
+
+### ساختار ماژولار جدید:
+```
+src/
+├── index.js (~250 خط)
+├── auth.js, date.js, base-data.js
+├── config/constants.js
+├── middleware/
+│   ├── cors.js, logger.js, rate-limit.js, permission.js
+├── utils/
+│   ├── numbers.js, password.js, role.js, excel.js, auth-guard.js
+├── services/
+│   ├── budget-line.service.js, effective-links.js
+└── routes/
+    ├── auth.js, fiscal-years.js, persons.js, person-import.js, person-types.js
+    ├── person-organizations.js, person-users.js, budget-lines.js, economic.js
+    ├── organizations.js, budget-proposals.js, allocations.js, reports.js
+    ├── neighborhoods.js, goods.js, permissions.js, employees.js, dependents.js
+    ├── decrees.js, signatures.js, council-members.js, users.js, revisions.js
+    ├── audit-log.js, operational.js, real-estate.js
+    ├── payroll/ (settings, items, calculations, loans, deductions, attendance)
+    └── base-data/ (crud, tree, next-code, import-excel, import-operational, import-activities, reorder, move)
+```
+
+---
+
+## 📊 آمار نهایی
+
+| مورد | قبل | بعد |
+|---|---|---|
+| `index.js` | ۱۴۱۰۰ خط | ~۲۵۰ خط |
+| تعداد فایل | ۴ | ~۵۰ |
+| Migration | ۶۷ | ۶۸ |
+| ماژول‌ها | ۶ | ۷ (املاک) |
+| باگ‌های رفع‌شده | — | ~۱۲ |
+
+---
+
+## 🎯 فازهای بعدی (پیشنهادی)
+
+### ۱. ماژول املاک — فاز ۲
+- [ ] آپلود فایل (سند، قباله، نقشه، ...)
+- [ ] اتصال به `persons` (مالک/مستأجر واقعی)
+- [ ] نقشه (نمایش UTM روی Leaflet/Mapbox)
+- [ ] گزارشات (آمار املاک بر اساس نوع/طرح)
+- [ ] ایمپورت اکسل
+- [ ] نقش `real_estate_manager` (دسترسی فقط به املاک)
+
+### ۲. اتصال نرخ‌های اقتصادی به محاسبات
+- [ ] محاسبه تورم در بودجه سنوات بعد
+- [ ] محاسبه هزینه سوخت وسایل نقلیه
+- [ ] پیش‌بینی هزینه حقوق و دستمزد
+
+### ۳. تست و CI/CD
+- [ ] تست واحد (vitest)
+- [ ] ESLint
+- [ ] GitHub Actions
+
+### ۴. گزارشات پیشرفته
+- [ ] گزارش تفریغ بودجه
+- [ ] نمودارهای تعاملی
+- [ ] خروجی PDF
+```
+
+---
+
+## 🔥 بخش جدید: فرآیند تملک املاک (Acquisition Workflow) — Migration 069
+
+### جدول جدید: `acquisition_cases` (پرونده تملک)
+| ستون | توضیح |
+|---|---|
+| `id` | شناسه |
+| `property_id` | FK اختیاری به `properties` |
+| `property_title` | عنوان ملک |
+| `property_address` | آدرس |
+| `property_type` | نوع دارایی |
+| `total_area`, `land_area`, `building_area` | متراژ (متر مربع) |
+| `has_document`, `document_district`, `document_main_no`, `document_sub_no` | اطلاعات ثبتی |
+| `previous_owner_name`, `previous_owner_phone` | مالک قبل |
+| `previous_usage_type`, `current_usage_type` | نوع کاربری |
+| `structure_type`, `acquisition_date_shamsi`, `structure_age_at_acquisition` | مشخصات فنی |
+| `expert_price`, `agreed_price`, `price_difference` | اطلاعات مالی |
+| `area_in_project`, `project_title`, `area_outside_project` | طرح عمرانی |
+| `notes` | یادداشت |
+| `current_stage` | مرحله (۱ تا ۱۱) |
+| `current_status` | وضعیت: draft, pending, approved, rejected, completed, objection, auto_approved |
+| `current_assignee_user_id`, `current_assignee_role` | مسئول فعلی |
+| `expert_id` | کارشناس انتخاب‌شده (Migration 070) |
+| `final_price` | قیمت نهایی |
+| `deadline_shamsi` | مهلت (مثلاً ۱۵ روز هیئت تطبیق) |
+| `created_at_shamsi`, `updated_at_shamsi`, `completed_at_shamsi` | تاریخ‌ها |
+| `created_by`, `updated_by`, `extra_data` | متادیتا |
+
+### جدول جدید: `acquisition_workflow` (تاریخچه گردش کار)
+| ستون | توضیح |
+|---|---|
+| `case_id` | FK به `acquisition_cases` |
+| `stage` | مرحله |
+| `action` | عمل (created, expert_selected, owner_invited, ...) |
+| `actor_user_id`, `actor_role`, `actor_name` | انجام‌دهنده |
+| `details` | JSON (جزئیات) |
+| `created_at_shamsi` | تاریخ |
+
+### جدول جدید: `acquisition_signatures` (امضاها)
+| ستون | توضیح |
+|---|---|
+| `case_id` | FK |
+| `stage` | مرحله |
+| `signer_type` | committee, mayor, council_member, governor, ... |
+| `signer_user_id`, `signer_name`, `signer_national_id` | امضاکننده |
+| `signature_data` | JSON (امضا، IP، ...) |
+| `is_approved` | 1 = امضا، 0 = رد |
+| `signed_at_shamsi` | تاریخ |
+
+### جدول جدید: `council_votes` (رأی‌گیری شورا)
+| ستون | توضیح |
+|---|---|
+| `case_id` | FK |
+| `council_member_id`, `member_name` | عضو شورا |
+| `vote` | approve / reject / abstain |
+| `comment` | توضیح |
+| `voted_at_shamsi` | تاریخ |
+
+### جدول جدید: `official_experts` (کارشناسان رسمی دادگستری)
+| ستون | توضیح |
+|---|---|
+| `id` | شناسه |
+| `full_name` | نام و نام خانوادگی |
+| `national_id`, `mobile`, `phone` | اطلاعات تماس |
+| `address` | آدرس |
+| `specialty` | تخصص (ارزیاب املاک، ...) |
+| `license_number` | شماره پروانه |
+| `is_active` | فعال/غیرفعال |
+| `notes` | یادداشت |
+
+### مراحل گردش کار (۱۱ مرحله)
+| # | مرحله | نقش مسئول |
+|---|---|---|
+| ۱ | اطلاعات ملک | property_officer |
+| ۲ | انتخاب کارشناس | property_officer |
+| ۳ | دعوت مالک | property_officer |
+| ۴ | توافق و صورتجلسه | property_officer |
+| ۵ | امضای شهردار | mayor |
+| ۶ | دبیرخانه شورا | council_secretary |
+| ۷ | رأی‌گیری شورا | council_member |
+| ۸ | هیئت تطبیق | governor |
+| ۹ | تصویب شد | mayor |
+| ۱۰ | در حال اجرا | property_officer |
+| ۱۱ | تکمیل شد | property_officer |
+
+### Permission ها
+- `acquisition.view` — مشاهده
+- `acquisition.add` — افزودن
+- `acquisition.edit` — ویرایش
+- `acquisition.delete` — حذف
+- `acquisition.approve` — تأیید
+- `acquisition.sign` — امضا
+- `acquisition.manage_experts` — مدیریت کارشناسان
+
+### نقش‌ها
+- `admin`, `manager`: همه
+- `expert`: view + add + edit
+- `viewer`: view
+
+### Backend
+- `src/routes/acquisition.js` — CRUD + advance + inbox + summary + expert
+- `src/routes/official-experts.js` — CRUD کارشناسان
+- `src/services/workflow.service.js` — STAGES + STATUSES + logWorkflow + updateCaseStatus + getCouncilQuorum
+- `src/date.js` — `addDaysToShamsi` (واقعی)
+- `src/index.js` — `handleAcquisition` + `handleOfficialExperts` + routes + staticPaths
+
+### Frontend
+- `public/acquisition.html` — لیست + ایجاد پرونده
+- `public/acquisition-detail.html` — جزئیات + Stepper + Timeline + مدال انتخاب کارشناس
+- `public/inbox.html` — کارتابل من
+- `public/official-experts.html` — CRUD کارشناسان
+- `public/real-estate.html` — دکمه‌های دسترسی سریع به زیرمنوها
+- `public/sidebar.js` — «سامانه املاک» با children (۴ زیرمنو)
+- `public/dashboard.html` — «سامانه املاک» با children
+- `public/base-info.html` — «سامانه املاک» با children
+
+### API ها
+- `GET /api/acquisition` — لیست پرونده‌ها
+- `GET /api/acquisition/:id` — یک پرونده + workflow + signatures + votes
+- `POST /api/acquisition` — ایجاد
+- `PUT /api/acquisition/:id` — ویرایش
+- `DELETE /api/acquisition/:id` — حذف (فقط draft)
+- `POST /api/acquisition/:id/advance` — انتقال به مرحله بعد
+- `POST /api/acquisition/:id/expert` — انتخاب کارشناس (مرحله ۲)
+- `GET /api/acquisition/inbox` — کارتابل من
+- `GET /api/acquisition/summary` — آمار
+- `GET /api/official-experts` — لیست کارشناسان
+- `GET /api/official-experts/:id` — یک کارشناس
+- `POST /api/official-experts` — افزودن
+- `PUT /api/official-experts/:id` — ویرایش
+- `DELETE /api/official-experts/:id` — حذف
+
+### منطق خودکار
+- **`advance`** — `current_stage` +1، `current_assignee_role` = `STAGES[nextStage].role`
+- **`deadline_shamsi`** — در مرحله ۸ (هیئت تطبیق) = `today + 15 روز`
+- **`inbox`** — `admin` همه‌چیز، بقیه فقط `current_assignee_user_id` یا `current_assignee_role`
+
+### فایل‌ها
+- `migrations/069_acquisition_workflow.sql`
+- `migrations/070_acquisition_expert.sql`
+- `src/routes/acquisition.js`
+- `src/routes/official-experts.js`
+- `src/services/workflow.service.js`
+- `public/acquisition.html`
+- `public/acquisition-detail.html`
+- `public/inbox.html`
+- `public/official-experts.html`
+
+### فازهای بعدی (فاز ۳-۴)
+- [ ] مرحله ۳: دعوت مالک (Mock SMS)
+- [ ] مرحله ۴: توافق + صورتجلسه + امضای کمیته
+- [ ] مرحله ۵: امضای شهردار
+- [ ] مرحله ۶: دبیرخانه شورا
+- [ ] مرحله ۷: رأی‌گیری شورا (نصف + ۱)
+- [ ] مرحله ۸: امضای فرماندار
+- [ ] مرحله ۹: تصویب خودکار (Cron Job — ۱۵ روز)
+- [ ] مرحله ۱۰: اجرا (صورتجلسه تحویل، اقرارنامه، ثبت، مالی)
+- [ ] مرحله ۱۱: تکمیل
+
+---
+
+## ✅ خلاصه
+
+**`context.md` کامل و به‌روز شد:**
+- ✅ تاریخ آپدیت: `1405/10/08`
+- ✅ وضعیت: اضافه شد «ماژول املاک» + «Refactor ماژولار»
+- ✅ کارهای انجام شده: اضافه شد Refactor + Migration 068
+- ✅ بخش جدید: ماژول املاک (کامل)
+- ✅ بخش جدید: نرخ‌های اقتصادی
+- ✅ بخش جدید: ارتباطات اقتصادی
+- ✅ بخش جدید: جزئیات کالا
+- ✅ بخش جدید: لاستیک/باتری
+- ✅ بخش جدید: ایمپورت اشخاص
+- ✅ بخش جدید: Cascade Delete
+- ✅ بخش جدید: Refactor ماژولار + ساختار
+- ✅ آمار نهایی
+- ✅ فازهای بعدی
+
+---

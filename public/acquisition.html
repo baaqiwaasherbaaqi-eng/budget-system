@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>فرآیند تملک املاک</title>
+        <link rel="stylesheet" href="/sidebar.css">
+        <script src="/sidebar.js"></script>
+        <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css"/>
+        <script src="/lib/jquery-3.7.1.min.js"></script>
+        <script src="/lib/persian-date.min.js"></script>
+        <script src="/lib/persian-datepicker.min.js"></script>
+        <link rel="stylesheet" href="/lib/persian-datepicker.min.css"/>
+
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                background: #f0f2f5;
+                margin: 0;
+                padding: 20px;
+            }
+
+            .container {
+                max-width: 1400px;
+                margin: 0 auto;
+            }
+
+            .header {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                padding: 20px 30px;
+                border-radius: 10px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 20px;
+                flex-wrap: wrap;
+                gap: 15px;
+            }
+
+            .header h1 {
+                margin: 0;
+                font-size: 20px;
+            }
+
+            /* ============================================ */
+            /* کارت‌های خلاصه */
+            /* ============================================ */
+            .summary-cards {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+                gap: 15px;
+                margin-bottom: 20px;
+            }
+
+            .summary-card {
+                background: white;
+                border-radius: 10px;
+                padding: 18px;
+                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+                display: flex;
+                align-items: center;
+                gap: 12px;
+            }
+
+            .summary-card .icon {
+                font-size: 32px;
+            }
+
+            .summary-card .label {
+                font-size: 12px;
+                color: #666;
+                margin-bottom: 4px;
+            }
+
+            .summary-card .value {
+                font-size: 20px;
+                font-weight: bold;
+                color: #333;
+            }
+
+            /* ============================================ */
+            /* Toolbar */
+            /* ============================================ */
+            .toolbar {
+                background: white;
+                padding: 15px 20px;
+                border-radius: 10px;
+                margin-bottom: 20px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 15px;
+                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            }
+
+            .toolbar-right {
+                display: flex;
+                gap: 10px;
+                align-items: center;
+                flex-wrap: wrap;
+            }
+
+            .search-box {
+                padding: 8px 12px;
+                border: 1px solid #ddd;
+                border-radius: 6px;
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                font-size: 13px;
+                min-width: 200px;
+            }
+
+            .filter-select {
+                padding: 8px 12px;
+                border: 1px solid #ddd;
+                border-radius: 6px;
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                font-size: 13px;
+                background: white;
+            }
+
+            .add-btn {
+                background: #28a745;
+                color: white;
+                border: none;
+                padding: 10px 20px;
+                border-radius: 6px;
+                cursor: pointer;
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                font-size: 13px;
+                transition: background 0.2s;
+            }
+
+            .add-btn:hover {
+                background: #218838;
+            }
+
+            /* ============================================ */
+            /* جدول */
+            /* ============================================ */
+            .table-container {
+                background: white;
+                border-radius: 10px;
+                padding: 20px;
+                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+                min-height: 300px;
+                overflow-x: auto;
+            }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 13px;
+            }
+
+            thead {
+                background: #f8f9fa;
+            }
+
+            th {
+                padding: 12px 10px;
+                text-align: right;
+                font-weight: bold;
+                color: #333;
+                border-bottom: 2px solid #e9ecef;
+                white-space: nowrap;
+            }
+
+            td {
+                padding: 10px;
+                border-bottom: 1px solid #f0f2f5;
+                color: #444;
+            }
+
+            tbody tr:hover {
+                background: #f8f9fa;
+            }
+
+            tbody tr {
+                cursor: pointer;
+            }
+
+            .badge {
+                display: inline-block;
+                padding: 3px 10px;
+                border-radius: 12px;
+                font-size: 11px;
+                font-weight: bold;
+            }
+
+            .badge-stage {
+                background: #e7f3ff;
+                color: #0066cc;
+            }
+            .badge-status-draft {
+                background: #e9ecef;
+                color: #6c757d;
+            }
+            .badge-status-pending {
+                background: #fff3cd;
+                color: #856404;
+            }
+            .badge-status-approved {
+                background: #d4edda;
+                color: #155724;
+            }
+            .badge-status-rejected {
+                background: #f8d7da;
+                color: #721c24;
+            }
+            .badge-status-completed {
+                background: #cce5ff;
+                color: #004085;
+            }
+            .badge-status-objection {
+                background: #f8d7da;
+                color: #721c24;
+            }
+            .badge-status-auto_approved {
+                background: #d4edda;
+                color: #155724;
+            }
+
+            .actions-cell {
+                display: flex;
+                gap: 5px;
+            }
+
+            .btn-icon {
+                background: transparent;
+                border: none;
+                cursor: pointer;
+                padding: 5px 8px;
+                border-radius: 4px;
+                font-size: 14px;
+                transition: background 0.2s;
+            }
+
+            .btn-icon:hover {
+                background: #e9ecef;
+            }
+            .btn-icon.danger:hover {
+                background: #fee;
+            }
+
+            /* ============================================ */
+            /* Modal */
+            /* ============================================ */
+            .modal-overlay {
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.5);
+                display: none;
+                align-items: center;
+                justify-content: center;
+                z-index: 10001;
+                padding: 20px;
+            }
+
+            .modal-overlay.open {
+                display: flex;
+            }
+
+            .modal {
+                background: white;
+                border-radius: 12px;
+                padding: 25px;
+                max-width: 900px;
+                width: 100%;
+                max-height: 90vh;
+                overflow-y: auto;
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+                animation: slideUp 0.2s;
+            }
+
+            @keyframes slideUp {
+                from {
+                    transform: translateY(20px);
+                    opacity: 0;
+                }
+                to {
+                    transform: translateY(0);
+                    opacity: 1;
+                }
+            }
+
+            .modal h3 {
+                margin: 0 0 20px 0;
+                font-size: 17px;
+                color: #333;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .modal .form-group {
+                margin-bottom: 15px;
+            }
+
+            .modal label {
+                display: block;
+                margin-bottom: 6px;
+                font-weight: bold;
+                color: #444;
+                font-size: 13px;
+            }
+
+            .modal input,
+            .modal textarea,
+            .modal select {
+                width: 100%;
+                padding: 10px;
+                border: 1px solid #ddd;
+                border-radius: 6px;
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                font-size: 13px;
+                transition: border-color 0.2s;
+                background: white;
+            }
+
+            .modal input:focus,
+            .modal textarea:focus,
+            .modal select:focus {
+                outline: none;
+                border-color: #667eea;
+            }
+
+            .modal textarea {
+                resize: vertical;
+                min-height: 70px;
+            }
+
+            .form-row {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 15px;
+            }
+
+            .form-row-3 {
+                display: grid;
+                grid-template-columns: 1fr 1fr 1fr;
+                gap: 15px;
+            }
+
+            .section-title {
+                font-size: 14px;
+                font-weight: bold;
+                color: #667eea;
+                margin: 20px 0 12px 0;
+                padding-bottom: 8px;
+                border-bottom: 2px solid #e9ecef;
+            }
+
+            .section-title:first-child {
+                margin-top: 0;
+            }
+
+            .modal-actions {
+                display: flex;
+                gap: 10px;
+                justify-content: flex-end;
+                margin-top: 20px;
+                padding-top: 15px;
+                border-top: 1px solid #e9ecef;
+            }
+
+            .modal-actions button {
+                padding: 10px 20px;
+                border-radius: 6px;
+                border: none;
+                cursor: pointer;
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                font-size: 13px;
+                transition: all 0.2s;
+            }
+
+            .btn-cancel {
+                background: #e9ecef;
+                color: #333;
+            }
+            .btn-cancel:hover {
+                background: #dee2e6;
+            }
+
+            .btn-save {
+                background: #667eea;
+                color: white;
+            }
+            .btn-save:hover {
+                background: #5a67d8;
+            }
+            .btn-save:disabled {
+                background: #ccc;
+                cursor: not-allowed;
+            }
+
+            .btn-delete {
+                background: #dc3545;
+                color: white;
+            }
+            .btn-delete:hover {
+                background: #c82333;
+            }
+
+            /* ============================================ */
+            /* Toast */
+            /* ============================================ */
+            .toast {
+                position: fixed;
+                bottom: 30px;
+                left: 50%;
+                transform: translateX(-50%) translateY(100px);
+                background: #333;
+                color: white;
+                padding: 12px 24px;
+                border-radius: 8px;
+                font-size: 14px;
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+                z-index: 10002;
+                transition: transform 0.3s;
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+            }
+
+            .toast.show {
+                transform: translateX(-50%) translateY(0);
+            }
+            .toast.success {
+                background: #28a745;
+            }
+            .toast.error {
+                background: #dc3545;
+            }
+
+            /* ============================================ */
+            /* Loading / Empty */
+            /* ============================================ */
+            .loading,
+            .empty-state {
+                text-align: center;
+                padding: 60px 20px;
+                color: #999;
+                font-size: 14px;
+            }
+
+            .loading .spinner {
+                display: inline-block;
+                width: 30px;
+                height: 30px;
+                border: 3px solid #e9ecef;
+                border-top-color: #667eea;
+                border-radius: 50%;
+                animation: spin 0.8s linear infinite;
+                margin-bottom: 15px;
+            }
+
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+
+            /* ============================================ */
+            /* Dark Mode */
+            /* ============================================ */
+            body.dark {
+                background: #1a202c;
+                color: #e2e8f0;
+            }
+
+            body.dark .toolbar,
+            body.dark .table-container,
+            body.dark .modal,
+            body.dark .summary-card {
+                background: #2d3748;
+                color: #e2e8f0;
+            }
+
+            body.dark thead {
+                background: #1a202c;
+            }
+            body.dark th {
+                color: #e2e8f0;
+                border-bottom-color: #4a5568;
+            }
+            body.dark td {
+                color: #cbd5e0;
+                border-bottom-color: #374151;
+            }
+            body.dark tbody tr:hover {
+                background: #374151;
+            }
+
+            body.dark .modal input,
+            body.dark .modal textarea,
+            body.dark .modal select {
+                background: #1a202c;
+                border-color: #4a5568;
+                color: #e2e8f0;
+            }
+
+            body.dark .modal h3 {
+                color: #e2e8f0;
+            }
+            body.dark .modal label {
+                color: #cbd5e0;
+            }
+            body.dark .btn-cancel {
+                background: #4a5568;
+                color: #e2e8f0;
+            }
+            body.dark .search-box,
+            body.dark .filter-select {
+                background: #1a202c;
+                border-color: #4a5568;
+                color: #e2e8f0;
+            }
+            body.dark .summary-card .value {
+                color: #e2e8f0;
+            }
+            body.dark .summary-card .label {
+                color: #a0aec0;
+            }
+
+            @media (max-width: 768px) {
+                .header {
+                    padding: 15px 20px;
+                }
+                .header h1 {
+                    font-size: 17px;
+                }
+                .toolbar {
+                    padding: 12px 15px;
+                }
+                .form-row,
+                .form-row-3 {
+                    grid-template-columns: 1fr;
+                }
+                .modal {
+                    padding: 20px;
+                }
+            }
+        </style>
+    </head>
+    <body>
+
+        <div class="container">
+            <div class="header">
+                <h1>🏗️ فرآیند تملک املاک</h1>
+            </div>
+
+            <!-- کارت‌های خلاصه -->
+            <div class="summary-cards">
+                <div class="summary-card">
+                    <div class="icon">📋</div>
+                    <div>
+                        <div class="label">تعداد کل پرونده‌ها</div>
+                        <div class="value" id="summary-total">۰</div>
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <div class="icon">⏳</div>
+                    <div>
+                        <div class="label">در انتظار</div>
+                        <div class="value" id="summary-pending">۰</div>
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <div class="icon">✅</div>
+                    <div>
+                        <div class="label">تصویب‌شده</div>
+                        <div class="value" id="summary-approved">۰</div>
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <div class="icon">🎉</div>
+                    <div>
+                        <div class="label">تکمیل‌شده</div>
+                        <div class="value" id="summary-completed">۰</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Toolbar -->
+            <div class="toolbar">
+                <div class="toolbar-right">
+                    <input type="text" class="search-box" id="search-input" placeholder="🔍 جستجو (عنوان، آدرس، مالک...)" oninput="filterTable()"/>
+                    <select class="filter-select" id="filter-status" onchange="filterTable()">
+                        <option value="">همه وضعیت‌ها</option>
+                        <option value="draft">پیش‌نویس</option>
+                        <option value="pending">در انتظار</option>
+                        <option value="approved">تصویب‌شده</option>
+                        <option value="rejected">رد شده</option>
+                        <option value="completed">تکمیل‌شده</option>
+                        <option value="objection">ایراد هیئت تطبیق</option>
+                        <option value="auto_approved">تصویب خودکار</option>
+                    </select>
+                    <select class="filter-select" id="filter-stage" onchange="filterTable()">
+                        <option value="">همه مراحل</option>
+                        <option value="1">۱. اطلاعات ملک</option>
+                        <option value="2">۲. انتخاب کارشناس</option>
+                        <option value="3">۳. دعوت مالک</option>
+                        <option value="4">۴. توافق و صورتجلسه</option>
+                        <option value="5">۵. امضای شهردار</option>
+                        <option value="6">۶. دبیرخانه شورا</option>
+                        <option value="7">۷. رأی‌گیری شورا</option>
+                        <option value="8">۸. هیئت تطبیق</option>
+                        <option value="9">۹. تصویب شد</option>
+                        <option value="10">۱۰. در حال اجرا</option>
+                        <option value="11">۱۱. تکمیل شد</option>
+                    </select>
+                </div>
+                <div style="display:flex; gap:10px;">
+                    <button class="add-btn" onclick="openAddModal()">➕ پرونده جدید</button>
+                </div>
+            </div>
+
+            <!-- جدول -->
+            <div class="table-container">
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <div>در حال بارگذاری...</div>
+                </div>
+                <table id="cases-table" style="display:none;">
+                    <thead>
+                        <tr>
+                            <th style="width:50px;">#</th>
+                            <th style="width:200px;">عنوان ملک</th>
+                            <th style="width:100px;">نوع</th>
+                            <th style="width:100px;">مساحت</th>
+                            <th style="width:150px;">مرحله</th>
+                            <th style="width:120px;">وضعیت</th>
+                            <th style="width:150px;">مسئول</th>
+                            <th style="width:120px;">تاریخ ایجاد</th>
+                            <th style="width:120px;">عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body"></tbody>
+                </table>
+                <div class="empty-state" id="empty-state" style="display:none;">
+                    <div style="font-size: 40px; margin-bottom: 15px;">📭</div>
+                    <div>هنوز پرونده‌ای ثبت نشده است</div>
+                    <div style="margin-top: 15px;">
+                        <button class="add-btn" onclick="openAddModal()">➕ پرونده جدید</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal: ایجاد/ویرایش پرونده -->
+        <div class="modal-overlay" id="modal-overlay">
+            <div class="modal">
+                <h3 id="modal-title">➕ پرونده جدید</h3>
+
+                <div id="modal-body">
+                    <!-- ۱. اطلاعات پایه -->
+                    <div class="section-title">📋 اطلاعات پایه ملک</div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>عنوان ملک <span style="color:#e74c3c;">*</span></label>
+                            <input type="text" id="input-property-title" placeholder="عنوان ملک را وارد کنید"/>
+                        </div>
+                        <div class="form-group">
+                            <label>نوع دارایی</label>
+                            <select id="input-property-type">
+                                <option value="">— انتخاب —</option>
+                                <option value="land">زمین</option>
+                                <option value="building">ساختمان</option>
+                                <option value="hall">سالن</option>
+                                <option value="highway">بزرگراه</option>
+                                <option value="street">خیابان</option>
+                                <option value="passage">معبر</option>
+                                <option value="sidewalk">پیاده‌رو</option>
+                                <option value="other">سایر</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>آدرس ملک</label>
+                        <textarea id="input-property-address" placeholder="آدرس کامل ملک"></textarea>
+                    </div>
+
+                    <!-- ۲. متراژ -->
+                    <div class="section-title">📐 متراژ</div>
+                    <div class="form-row-3">
+                        <div class="form-group">
+                            <label>متراژ کل (متر مربع)</label>
+                            <input type="number" id="input-total-area" step="0.01" dir="ltr"/>
+                        </div>
+                        <div class="form-group">
+                            <label>متراژ عرصه (متر مربع)</label>
+                            <input type="number" id="input-land-area" step="0.01" dir="ltr"/>
+                        </div>
+                        <div class="form-group">
+                            <label>متراژ اعیان (متر مربع)</label>
+                            <input type="number" id="input-building-area" step="0.01" dir="ltr"/>
+                        </div>
+                    </div>
+
+                    <!-- ۳. اطلاعات ثبتی -->
+                    <div class="section-title">📄 اطلاعات ثبتی</div>
+                    <div class="form-group">
+                        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:10px; background:#fff3cd; border-radius:6px;">
+                            <input type="checkbox" id="input-has-document" style="width:auto; margin:0;"/>
+                            <span>ملک سند ثبتی دارد؟</span>
+                        </label>
+                    </div>
+                    <div class="form-row-3">
+                        <div class="form-group">
+                            <label>بخش ثبتی</label>
+                            <input type="text" id="input-document-district"/>
+                        </div>
+                        <div class="form-group">
+                            <label>شماره اصلی</label>
+                            <input type="text" id="input-document-main-no"/>
+                        </div>
+                        <div class="form-group">
+                            <label>شماره فرعی</label>
+                            <input type="text" id="input-document-sub-no"/>
+                        </div>
+                    </div>
+
+                    <!-- ۴. مالکیت -->
+                    <div class="section-title">👤 مالکیت</div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>نام و نام خانوادگی مالک / مالکین قبل</label>
+                            <input type="text" id="input-previous-owner-name"/>
+                        </div>
+                        <div class="form-group">
+                            <label>شماره تلفن مالک / مالکین قبل</label>
+                            <input type="text" id="input-previous-owner-phone" dir="ltr"/>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>نوع کاربری قبل</label>
+                            <input type="text" id="input-previous-usage-type"/>
+                        </div>
+                        <div class="form-group">
+                            <label>نوع کاربری فعلی</label>
+                            <input type="text" id="input-current-usage-type"/>
+                        </div>
+                    </div>
+
+                    <!-- ۵. مشخصات فنی -->
+                    <div class="section-title">🔧 مشخصات فنی</div>
+                    <div class="form-row-3">
+                        <div class="form-group">
+                            <label>نوع ساخت</label>
+                            <select id="input-structure-type">
+                                <option value="">— انتخاب —</option>
+                                <option value="concrete">بتنی</option>
+                                <option value="steel">فلزی</option>
+                                <option value="brick">آجری</option>
+                                <option value="adobe">خشتی</option>
+                                <option value="other">سایر</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>تاریخ تملک (شمسی)</label>
+                            <input type="text" id="input-acquisition-date" placeholder="۱۴۰۵/۰۱/۰۱" dir="ltr"/>
+                        </div>
+                        <div class="form-group">
+                            <label>عمر سازه در زمان تملک (سال)</label>
+                            <input type="number" id="input-structure-age" dir="ltr"/>
+                        </div>
+                    </div>
+
+                    <!-- ۶. اطلاعات مالی -->
+                    <div class="section-title">💰 اطلاعات مالی (ریال)</div>
+                    <div class="form-row-3">
+                        <div class="form-group">
+                            <label>مبلغ طبق نظریه کارشناس رسمی</label>
+                            <input type="number" id="input-expert-price" step="0.01" dir="ltr"/>
+                        </div>
+                        <div class="form-group">
+                            <label>مبلغ به قیمت توافق‌شده</label>
+                            <input type="number" id="input-agreed-price" step="0.01" dir="ltr"/>
+                        </div>
+                        <div class="form-group">
+                            <label>تفاوت (خودکار)</label>
+                            <input type="number" id="input-price-difference" step="0.01" dir="ltr" readonly style="background:#f8f9fa;"/>
+                        </div>
+                    </div>
+
+                    <!-- ۷. طرح عمرانی -->
+                    <div class="section-title">🛣️ طرح عمرانی</div>
+                    <div class="form-row-3">
+                        <div class="form-group">
+                            <label>متراژ واقع در طرح عمرانی (متر مربع)</label>
+                            <input type="number" id="input-area-in-project" step="0.01" dir="ltr"/>
+                        </div>
+                        <div class="form-group">
+                            <label>عنوان طرح / پروژه عمرانی</label>
+                            <input type="text" id="input-project-title"/>
+                        </div>
+                        <div class="form-group">
+                            <label>باقیمانده ملک خارج از طرح (متر مربع)</label>
+                            <input type="number" id="input-area-outside-project" step="0.01" dir="ltr"/>
+                        </div>
+                    </div>
+
+                    <!-- ۸. یادداشت -->
+                    <div class="section-title">📝 یادداشت</div>
+                    <div class="form-group">
+                        <label>توضیحات ضروری</label>
+                        <textarea id="input-notes" placeholder="توضیحات ضروری"></textarea>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="btn-cancel" onclick="closeModal()">انصراف</button>
+                    <button class="btn-delete" id="btn-delete" onclick="deleteFromModal()" style="display:none;">🗑️ حذف</button>
+                    <button class="btn-save" id="btn-save" onclick="saveCase()">ذخیره</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+
+        <script src="/common.js"></script>
+        <script>
+            // ============================================
+            // وضعیت
+            // ============================================
+            if (!isTokenValid()) {
+                localStorage.removeItem("token");
+                localStorage.removeItem("user");
+                window.location.href = "/login.html";
+            }
+
+            const token = localStorage.getItem("token");
+
+            let cases = [];
+            let editingId = null;
+
+            const STAGE_LABELS = {
+                1: "۱. اطلاعات ملک",
+                2: "۲. انتخاب کارشناس",
+                3: "۳. دعوت مالک",
+                4: "۴. توافق و صورتجلسه",
+                5: "۵. امضای شهردار",
+                6: "۶. دبیرخانه شورا",
+                7: "۷. رأی‌گیری شورا",
+                8: "۸. هیئت تطبیق",
+                9: "۹. تصویب شد",
+                10: "۱۰. در حال اجرا",
+                11: "۱۱. تکمیل شد",
+            };
+
+            const STATUS_LABELS = {
+                draft: "پیش‌نویس",
+                pending: "در انتظار",
+                approved: "تصویب‌شده",
+                rejected: "رد شده",
+                completed: "تکمیل‌شده",
+                objection: "ایراد هیئت تطبیق",
+                auto_approved: "تصویب خودکار",
+            };
+
+            const TYPE_LABELS = {
+                land: "زمین",
+                building: "ساختمان",
+                hall: "سالن",
+                highway: "بزرگراه",
+                street: "خیابان",
+                passage: "معبر",
+                sidewalk: "پیاده‌رو",
+                other: "سایر",
+            };
+
+            const ROLE_LABELS = {
+                property_officer: "مسئول املاک",
+                mayor: "شهردار",
+                council_secretary: "دبیر شورا",
+                council_member: "عضو شورا",
+                governor: "فرماندار",
+            };
+
+            // ============================================
+            // Toast
+            // ============================================
+            function showToast(message, type = "success") {
+                const toast = document.getElementById("toast");
+                toast.textContent = message;
+                toast.className = `toast ${type} show`;
+                setTimeout(() => toast.classList.remove("show"), 3000);
+            }
+
+            // ============================================
+            // لود دیتا
+            // ============================================
+            async function loadData() {
+                try {
+                    document.getElementById("loading").style.display = "block";
+                    document.getElementById("cases-table").style.display = "none";
+                    document.getElementById("empty-state").style.display = "none";
+
+                    const res = await fetch("/api/acquisition", {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+
+                    if (!res.ok) {
+                        const err = await res.json();
+                        throw new Error(err.error || "خطا در دریافت اطلاعات");
+                    }
+
+                    cases = await res.json();
+                    renderTable();
+                    loadSummary();
+                } catch (error) {
+                    console.error("Load error:", error);
+                    document.getElementById("loading").style.display = "none";
+                    document.getElementById("empty-state").style.display = "block";
+                    showToast("خطا در دریافت اطلاعات: " + error.message, "error");
+                }
+            }
+
+            // ============================================
+            // خلاصه آماری
+            // ============================================
+            async function loadSummary() {
+                try {
+                    const res = await fetch("/api/acquisition/summary", {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+
+                    document.getElementById("summary-total").textContent = toPersianNumbers(
+                        data.total || 0,
+                    );
+
+                    const pending =
+                        (data.by_status || []).find((s) => s.current_status === "pending")
+                            ?.count || 0;
+                    const approved = (data.by_status || [])
+                        .filter((s) =>
+                            ["approved", "auto_approved"].includes(s.current_status),
+                        )
+                        .reduce((sum, s) => sum + s.count, 0);
+                    const completed =
+                        (data.by_status || []).find((s) => s.current_status === "completed")
+                            ?.count || 0;
+
+                    document.getElementById("summary-pending").textContent =
+                        toPersianNumbers(pending);
+                    document.getElementById("summary-approved").textContent =
+                        toPersianNumbers(approved);
+                    document.getElementById("summary-completed").textContent =
+                        toPersianNumbers(completed);
+                } catch (error) {
+                    console.error("Summary error:", error);
+                }
+            }
+
+            // ============================================
+            // رندر جدول
+            // ============================================
+            function renderTable() {
+                const tbody = document.getElementById("table-body");
+                const table = document.getElementById("cases-table");
+                const empty = document.getElementById("empty-state");
+                const loading = document.getElementById("loading");
+
+                loading.style.display = "none";
+
+                if (cases.length === 0) {
+                    table.style.display = "none";
+                    empty.style.display = "block";
+                    return;
+                }
+
+                table.style.display = "table";
+                empty.style.display = "none";
+
+                tbody.innerHTML = cases
+                    .map(
+                        (c, idx) => `
+                <tr onclick="openDetail(${c.id})">
+                    <td>${toPersianNumbers(idx + 1)}</td>
+                    <td>${c.property_title || "—"}</td>
+                    <td><span class="badge badge-stage">${TYPE_LABELS[c.property_type] || c.property_type || "—"}</span></td>
+                    <td>${c.total_area ? toPersianNumbers(c.total_area) + " متر مربع" : "—"}</td>
+                    <td><span class="badge badge-stage">${STAGE_LABELS[c.current_stage] || c.current_stage}</span></td>
+                    <td><span class="badge badge-status-${c.current_status}">${STATUS_LABELS[c.current_status] || c.current_status}</span></td>
+                    <td>${ROLE_LABELS[c.current_assignee_role] || c.current_assignee_role || "—"}</td>
+                    <td>${c.created_at_shamsi ? toPersianNumbers(c.created_at_shamsi) : '—'}</td>
+                    <td onclick="event.stopPropagation();">
+                        <div class="actions-cell">
+                            <button class="btn-icon" onclick="openEditModal(${c.id})" title="ویرایش">✏️</button>
+                            <button class="btn-icon danger" onclick="deleteCase(${c.id})" title="حذف">🗑️</button>
+                        </div>
+                    </td>
+                </tr>
+            `,
+                    )
+                    .join("");
+            }
+
+            // ============================================
+            // فیلتر
+            // ============================================
+            function filterTable() {
+                const search = document
+                    .getElementById("search-input")
+                    .value.trim()
+                    .toLowerCase();
+                const status = document.getElementById("filter-status").value;
+                const stage = document.getElementById("filter-stage").value;
+
+                const filtered = cases.filter((c) => {
+                    if (status && c.current_status !== status) return false;
+                    if (stage && String(c.current_stage) !== stage) return false;
+                    if (search) {
+                        const haystack =
+                            `${c.property_title || ""} ${c.property_address || ""} ${c.previous_owner_name || ""}`.toLowerCase();
+                        if (!haystack.includes(search)) return false;
+                    }
+                    return true;
+                });
+
+                const tbody = document.getElementById("table-body");
+                if (filtered.length === 0) {
+                    tbody.innerHTML =
+                        '<tr><td colspan="9" style="text-align:center; padding:40px; color:#999;">نتیجه‌ای یافت نشد</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = filtered
+                    .map(
+                        (c, idx) => `
+                <tr onclick="openDetail(${c.id})">
+                    <td>${toPersianNumbers(idx + 1)}</td>
+                    <td>${c.property_title || "—"}</td>
+                    <td><span class="badge badge-stage">${TYPE_LABELS[c.property_type] || c.property_type || "—"}</span></td>
+                    <td>${c.total_area ? toPersianNumbers(c.total_area) + " متر مربع" : "—"}</td>
+                    <td><span class="badge badge-stage">${STAGE_LABELS[c.current_stage] || c.current_stage}</span></td>
+                    <td><span class="badge badge-status-${c.current_status}">${STATUS_LABELS[c.current_status] || c.current_status}</span></td>
+                    <td>${ROLE_LABELS[c.current_assignee_role] || c.current_assignee_role || "—"}</td>
+                    <td>${c.created_at_shamsi ? toPersianNumbers(c.created_at_shamsi) : '—'}</td>
+                    <td onclick="event.stopPropagation();">
+                        <div class="actions-cell">
+                            <button class="btn-icon" onclick="openEditModal(${c.id})" title="ویرایش">✏️</button>
+                            <button class="btn-icon danger" onclick="deleteCase(${c.id})" title="حذف">🗑️</button>
+                        </div>
+                    </td>
+                </tr>
+            `,
+                    )
+                    .join("");
+            }
+
+            // ============================================
+            // Modal: ایجاد
+            // ============================================
+            function openAddModal() {
+                editingId = null;
+                document.getElementById("modal-title").textContent = "➕ پرونده جدید";
+                document.getElementById("btn-delete").style.display = "none";
+                clearForm();
+                document.getElementById("modal-overlay").classList.add("open");
+                setTimeout(
+                    () => document.getElementById("input-property-title").focus(),
+                    100,
+                );
+            }
+
+            // ============================================
+            // Modal: ویرایش
+            // ============================================
+            function openEditModal(id) {
+                const c = cases.find((x) => x.id === id);
+                if (!c) return;
+
+                editingId = id;
+                document.getElementById("modal-title").textContent = "✏️ ویرایش پرونده";
+                document.getElementById("btn-delete").style.display = "inline-block";
+
+                fillForm(c);
+                document.getElementById("modal-overlay").classList.add("open");
+            }
+
+            // ============================================
+            // پر کردن فرم
+            // ============================================
+            function fillForm(c) {
+                const setVal = (id, val) => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = val !== null && val !== undefined ? val : "";
+                };
+
+                setVal("input-property-title", c.property_title);
+                setVal("input-property-address", c.property_address);
+                setVal("input-property-type", c.property_type);
+
+                setVal("input-total-area", c.total_area);
+                setVal("input-land-area", c.land_area);
+                setVal("input-building-area", c.building_area);
+
+                document.getElementById("input-has-document").checked = !!c.has_document;
+                setVal("input-document-district", c.document_district);
+                setVal("input-document-main-no", c.document_main_no);
+                setVal("input-document-sub-no", c.document_sub_no);
+
+                setVal("input-previous-owner-name", c.previous_owner_name);
+                setVal("input-previous-owner-phone", c.previous_owner_phone);
+                setVal("input-previous-usage-type", c.previous_usage_type);
+                setVal("input-current-usage-type", c.current_usage_type);
+
+                setVal("input-structure-type", c.structure_type);
+                setVal("input-acquisition-date", c.acquisition_date_shamsi);
+                setVal("input-structure-age", c.structure_age_at_acquisition);
+
+                setVal("input-expert-price", c.expert_price);
+                setVal("input-agreed-price", c.agreed_price);
+                setVal("input-price-difference", c.price_difference);
+
+                setVal("input-area-in-project", c.area_in_project);
+                setVal("input-project-title", c.project_title);
+                setVal("input-area-outside-project", c.area_outside_project);
+
+                setVal("input-notes", c.notes);
+            }
+
+            // ============================================
+            // پاک کردن فرم
+            // ============================================
+            function clearForm() {
+                const ids = [
+                    "input-property-title",
+                    "input-property-address",
+                    "input-property-type",
+                    "input-total-area",
+                    "input-land-area",
+                    "input-building-area",
+                    "input-document-district",
+                    "input-document-main-no",
+                    "input-document-sub-no",
+                    "input-previous-owner-name",
+                    "input-previous-owner-phone",
+                    "input-previous-usage-type",
+                    "input-current-usage-type",
+                    "input-structure-type",
+                    "input-acquisition-date",
+                    "input-structure-age",
+                    "input-expert-price",
+                    "input-agreed-price",
+                    "input-price-difference",
+                    "input-area-in-project",
+                    "input-project-title",
+                    "input-area-outside-project",
+                    "input-notes",
+                ];
+                ids.forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = "";
+                });
+                document.getElementById("input-has-document").checked = false;
+            }
+
+            // ============================================
+            // ذخیره
+            // ============================================
+            async function saveCase() {
+                const propertyTitle = document
+                    .getElementById("input-property-title")
+                    .value.trim();
+
+                if (!propertyTitle) {
+                    showToast("عنوان ملک الزامی است", "error");
+                    return;
+                }
+
+                const getVal = (id) => {
+                    const el = document.getElementById(id);
+                    return el ? el.value.trim() : "";
+                };
+                const getNum = (id) => {
+                    const v = getVal(id);
+                    return v === "" ? null : parseFloat(v);
+                };
+
+                const body = {
+                    property_title: propertyTitle,
+                    property_address: getVal("input-property-address") || null,
+                    property_type: getVal("input-property-type") || null,
+                    total_area: getNum("input-total-area"),
+                    land_area: getNum("input-land-area"),
+                    building_area: getNum("input-building-area"),
+                    has_document: document.getElementById("input-has-document").checked,
+                    document_district: getVal("input-document-district") || null,
+                    document_main_no: getVal("input-document-main-no") || null,
+                    document_sub_no: getVal("input-document-sub-no") || null,
+                    previous_owner_name: getVal("input-previous-owner-name") || null,
+                    previous_owner_phone: getVal("input-previous-owner-phone") || null,
+                    previous_usage_type: getVal("input-previous-usage-type") || null,
+                    current_usage_type: getVal("input-current-usage-type") || null,
+                    structure_type: getVal("input-structure-type") || null,
+                    acquisition_date_shamsi: getVal("input-acquisition-date") || null,
+                    structure_age_at_acquisition: getNum("input-structure-age"),
+                    expert_price: getNum("input-expert-price"),
+                    agreed_price: getNum("input-agreed-price"),
+                    price_difference: getNum("input-price-difference"),
+                    area_in_project: getNum("input-area-in-project"),
+                    project_title: getVal("input-project-title") || null,
+                    area_outside_project: getNum("input-area-outside-project"),
+                    notes: getVal("input-notes") || null,
+                };
+
+                const btn = document.getElementById("btn-save");
+                btn.disabled = true;
+                btn.textContent = "در حال ذخیره...";
+
+                try {
+                    const url = editingId
+                        ? `/api/acquisition/${editingId}`
+                        : "/api/acquisition";
+                    const method = editingId ? "PUT" : "POST";
+
+                    const res = await fetch(url, {
+                        method,
+                        headers: {
+                            "Content-Type": "application/json",
+                            Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify(body),
+                    });
+
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || "خطا در ذخیره");
+
+                    showToast(
+                        editingId
+                            ? "پرونده با موفقیت ویرایش شد"
+                            : "پرونده با موفقیت ایجاد شد",
+                    );
+                    closeModal();
+                    await loadData();
+                } catch (error) {
+                    showToast(error.message, "error");
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = "ذخیره";
+                }
+            }
+
+            // ============================================
+            // حذف از داخل مدال
+            // ============================================
+            async function deleteFromModal() {
+                if (!editingId) return;
+                if (!confirm("مطمئن هستید این پرونده حذف شود؟")) return;
+                await deleteCase(editingId);
+                closeModal();
+            }
+
+            // ============================================
+            // حذف
+            // ============================================
+            async function deleteCase(id) {
+                if (!confirm("مطمئن هستید این پرونده حذف شود؟")) return;
+
+                try {
+                    const res = await fetch(`/api/acquisition/${id}`, {
+                        method: "DELETE",
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || "خطا در حذف");
+
+                    showToast("پرونده با موفقیت حذف شد");
+                    await loadData();
+                } catch (error) {
+                    showToast(error.message, "error");
+                }
+            }
+
+            // ============================================
+            // رفتن به جزئیات
+            // ============================================
+            function openDetail(id) {
+                window.location.href = `/acquisition-detail.html?id=${id}`;
+            }
+
+            // ============================================
+            // بستن مدال
+            // ============================================
+            function closeModal() {
+                document.getElementById("modal-overlay").classList.remove("open");
+                editingId = null;
+            }
+
+            // ============================================
+            // محاسبه خودکار تفاوت قیمت
+            // ============================================
+            document
+                .getElementById("input-expert-price")
+                ?.addEventListener("input", calcPriceDifference);
+            document
+                .getElementById("input-agreed-price")
+                ?.addEventListener("input", calcPriceDifference);
+
+            function calcPriceDifference() {
+                const expert =
+                    parseFloat(document.getElementById("input-expert-price").value) || 0;
+                const agreed =
+                    parseFloat(document.getElementById("input-agreed-price").value) || 0;
+                document.getElementById("input-price-difference").value = agreed - expert;
+            }
+
+            // ============================================
+            // Event Listeners
+            // ============================================
+            document.getElementById("modal-overlay")?.addEventListener("click", (e) => {
+                if (e.target.id === "modal-overlay") closeModal();
+            });
+
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") closeModal();
+            });
+
+            // ============================================
+            // شروع
+            // ============================================
+            loadData();
+        </script>
+    </body>
+</html>

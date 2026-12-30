@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>کارشناسان رسمی دادگستری</title>
+        <link rel="stylesheet" href="/sidebar.css">
+        <script src="/sidebar.js"></script>
+        <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css"/>
+
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                background: #f0f2f5;
+                margin: 0;
+                padding: 20px;
+            }
+
+            .container {
+                max-width: 1200px;
+                margin: 0 auto;
+            }
+
+            .header {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                padding: 20px 30px;
+                border-radius: 10px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 20px;
+                flex-wrap: wrap;
+                gap: 15px;
+            }
+
+            .header h1 {
+                margin: 0;
+                font-size: 20px;
+            }
+
+            .toolbar {
+                background: white;
+                padding: 15px 20px;
+                border-radius: 10px;
+                margin-bottom: 20px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 15px;
+                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            }
+
+            .search-box {
+                padding: 8px 12px;
+                border: 1px solid #ddd;
+                border-radius: 6px;
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                font-size: 13px;
+                min-width: 200px;
+            }
+
+            .add-btn {
+                background: #28a745;
+                color: white;
+                border: none;
+                padding: 10px 20px;
+                border-radius: 6px;
+                cursor: pointer;
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                font-size: 13px;
+                transition: background 0.2s;
+            }
+
+            .add-btn:hover {
+                background: #218838;
+            }
+
+            .table-container {
+                background: white;
+                border-radius: 10px;
+                padding: 20px;
+                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+                min-height: 300px;
+                overflow-x: auto;
+            }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 13px;
+            }
+
+            thead {
+                background: #f8f9fa;
+            }
+
+            th {
+                padding: 12px 10px;
+                text-align: right;
+                font-weight: bold;
+                color: #333;
+                border-bottom: 2px solid #e9ecef;
+                white-space: nowrap;
+            }
+
+            td {
+                padding: 10px;
+                border-bottom: 1px solid #f0f2f5;
+                color: #444;
+            }
+
+            tbody tr:hover {
+                background: #f8f9fa;
+            }
+
+            .badge {
+                display: inline-block;
+                padding: 3px 10px;
+                border-radius: 12px;
+                font-size: 11px;
+                font-weight: bold;
+            }
+
+            .badge-active {
+                background: #d4edda;
+                color: #155724;
+            }
+            .badge-inactive {
+                background: #f8d7da;
+                color: #721c24;
+            }
+
+            .actions-cell {
+                display: flex;
+                gap: 5px;
+            }
+
+            .btn-icon {
+                background: transparent;
+                border: none;
+                cursor: pointer;
+                padding: 5px 8px;
+                border-radius: 4px;
+                font-size: 14px;
+                transition: background 0.2s;
+            }
+
+            .btn-icon:hover {
+                background: #e9ecef;
+            }
+            .btn-icon.danger:hover {
+                background: #fee;
+            }
+
+            /* Modal */
+            .modal-overlay {
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.5);
+                display: none;
+                align-items: center;
+                justify-content: center;
+                z-index: 10001;
+                padding: 20px;
+            }
+
+            .modal-overlay.open {
+                display: flex;
+            }
+
+            .modal {
+                background: white;
+                border-radius: 12px;
+                padding: 25px;
+                max-width: 600px;
+                width: 100%;
+                max-height: 90vh;
+                overflow-y: auto;
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+                animation: slideUp 0.2s;
+            }
+
+            @keyframes slideUp {
+                from {
+                    transform: translateY(20px);
+                    opacity: 0;
+                }
+                to {
+                    transform: translateY(0);
+                    opacity: 1;
+                }
+            }
+
+            .modal h3 {
+                margin: 0 0 20px 0;
+                font-size: 17px;
+                color: #333;
+            }
+
+            .modal .form-group {
+                margin-bottom: 15px;
+            }
+
+            .modal label {
+                display: block;
+                margin-bottom: 6px;
+                font-weight: bold;
+                color: #444;
+                font-size: 13px;
+            }
+
+            .modal input,
+            .modal textarea,
+            .modal select {
+                width: 100%;
+                padding: 10px;
+                border: 1px solid #ddd;
+                border-radius: 6px;
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                font-size: 13px;
+            }
+
+            .modal input:focus,
+            .modal textarea:focus,
+            .modal select:focus {
+                outline: none;
+                border-color: #667eea;
+            }
+
+            .modal textarea {
+                resize: vertical;
+                min-height: 70px;
+            }
+
+            .form-row {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 15px;
+            }
+
+            .modal-actions {
+                display: flex;
+                gap: 10px;
+                justify-content: flex-end;
+                margin-top: 20px;
+                padding-top: 15px;
+                border-top: 1px solid #e9ecef;
+            }
+
+            .modal-actions button {
+                padding: 10px 20px;
+                border-radius: 6px;
+                border: none;
+                cursor: pointer;
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                font-size: 13px;
+                transition: all 0.2s;
+            }
+
+            .btn-cancel {
+                background: #e9ecef;
+                color: #333;
+            }
+            .btn-cancel:hover {
+                background: #dee2e6;
+            }
+
+            .btn-save {
+                background: #667eea;
+                color: white;
+            }
+            .btn-save:hover {
+                background: #5a67d8;
+            }
+            .btn-save:disabled {
+                background: #ccc;
+                cursor: not-allowed;
+            }
+
+            .btn-delete {
+                background: #dc3545;
+                color: white;
+            }
+            .btn-delete:hover {
+                background: #c82333;
+            }
+
+            /* Toast */
+            .toast {
+                position: fixed;
+                bottom: 30px;
+                left: 50%;
+                transform: translateX(-50%) translateY(100px);
+                background: #333;
+                color: white;
+                padding: 12px 24px;
+                border-radius: 8px;
+                font-size: 14px;
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+                z-index: 10002;
+                transition: transform 0.3s;
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+            }
+
+            .toast.show {
+                transform: translateX(-50%) translateY(0);
+            }
+            .toast.success {
+                background: #28a745;
+            }
+            .toast.error {
+                background: #dc3545;
+            }
+
+            /* Empty / Loading */
+            .loading,
+            .empty-state {
+                text-align: center;
+                padding: 60px 20px;
+                color: #999;
+                font-size: 14px;
+            }
+
+            .loading .spinner {
+                display: inline-block;
+                width: 30px;
+                height: 30px;
+                border: 3px solid #e9ecef;
+                border-top-color: #667eea;
+                border-radius: 50%;
+                animation: spin 0.8s linear infinite;
+                margin-bottom: 15px;
+            }
+
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+
+            /* Dark Mode */
+            body.dark {
+                background: #1a202c;
+                color: #e2e8f0;
+            }
+
+            body.dark .toolbar,
+            body.dark .table-container,
+            body.dark .modal {
+                background: #2d3748;
+                color: #e2e8f0;
+            }
+
+            body.dark thead {
+                background: #1a202c;
+            }
+            body.dark th {
+                color: #e2e8f0;
+                border-bottom-color: #4a5568;
+            }
+            body.dark td {
+                color: #cbd5e0;
+                border-bottom-color: #374151;
+            }
+            body.dark tbody tr:hover {
+                background: #374151;
+            }
+
+            body.dark .modal input,
+            body.dark .modal textarea,
+            body.dark .modal select {
+                background: #1a202c;
+                border-color: #4a5568;
+                color: #e2e8f0;
+            }
+
+            body.dark .modal h3 {
+                color: #e2e8f0;
+            }
+            body.dark .modal label {
+                color: #cbd5e0;
+            }
+            body.dark .btn-cancel {
+                background: #4a5568;
+                color: #e2e8f0;
+            }
+            body.dark .search-box {
+                background: #1a202c;
+                border-color: #4a5568;
+                color: #e2e8f0;
+            }
+
+            @media (max-width: 768px) {
+                .header {
+                    padding: 15px 20px;
+                }
+                .header h1 {
+                    font-size: 17px;
+                }
+                .form-row {
+                    grid-template-columns: 1fr;
+                }
+            }
+        </style>
+    </head>
+    <body>
+
+        <div class="container">
+            <div class="header">
+                <h1>⚖️ کارشناسان رسمی دادگستری</h1>
+            </div>
+
+            <div class="toolbar">
+                <input type="text" class="search-box" id="search-input" placeholder="🔍 جستجو (نام، کد ملی، پروانه...)" oninput="filterTable()"/>
+                <button class="add-btn" onclick="openAddModal()">➕ افزودن کارشناس</button>
+            </div>
+
+            <div class="table-container">
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <div>در حال بارگذاری...</div>
+                </div>
+                <table id="experts-table" style="display:none;">
+                    <thead>
+                        <tr>
+                            <th style="width:50px;">#</th>
+                            <th style="width:200px;">نام و نام خانوادگی</th>
+                            <th style="width:120px;">کد ملی</th>
+                            <th style="width:120px;">موبایل</th>
+                            <th style="width:120px;">تلفن</th>
+                            <th style="width:150px;">تخصص</th>
+                            <th style="width:120px;">شماره پروانه</th>
+                            <th style="width:80px;">وضعیت</th>
+                            <th style="width:100px;">عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body"></tbody>
+                </table>
+                <div class="empty-state" id="empty-state" style="display:none;">
+                    <div style="font-size: 40px; margin-bottom: 15px;">📭</div>
+                    <div>هنوز کارشناسی ثبت نشده است</div>
+                    <div style="margin-top: 15px;">
+                        <button class="add-btn" onclick="openAddModal()">➕ افزودن اولین کارشناس</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal -->
+        <div class="modal-overlay" id="modal-overlay">
+            <div class="modal">
+                <h3 id="modal-title">➕ افزودن کارشناس</h3>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>نام و نام خانوادگی <span style="color:#e74c3c;">*</span></label>
+                        <input type="text" id="input-full-name" placeholder="نام کامل"/>
+                    </div>
+                    <div class="form-group">
+                        <label>کد ملی</label>
+                        <input type="text" id="input-national-id" dir="ltr"/>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>موبایل</label>
+                        <input type="text" id="input-mobile" dir="ltr" placeholder="۰۹xxxxxxxxx"/>
+                    </div>
+                    <div class="form-group">
+                        <label>تلفن</label>
+                        <input type="text" id="input-phone" dir="ltr"/>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>تخصص</label>
+                        <input type="text" id="input-specialty" placeholder="مثلاً ارزیاب املاک"/>
+                    </div>
+                    <div class="form-group">
+                        <label>شماره پروانه</label>
+                        <input type="text" id="input-license-number" dir="ltr"/>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>آدرس</label>
+                    <textarea id="input-address"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label style="display:flex; align-items:center; gap:8px; cursor:pointer; padding:10px; background:#d4edda; border-radius:6px;">
+                        <input type="checkbox" id="input-is-active" checked style="width:auto; margin:0;"/>
+                        <span>فعال</span>
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label>یادداشت</label>
+                    <textarea id="input-notes"></textarea>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="btn-cancel" onclick="closeModal()">انصراف</button>
+                    <button class="btn-delete" id="btn-delete" onclick="deleteFromModal()" style="display:none;">🗑️ حذف</button>
+                    <button class="btn-save" id="btn-save" onclick="saveExpert()">ذخیره</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+
+        <script src="/common.js"></script>
+        <script>
+            // ============================================
+            // وضعیت
+            // ============================================
+            if (!isTokenValid()) {
+                localStorage.removeItem("token");
+                localStorage.removeItem("user");
+                window.location.href = "/login.html";
+            }
+
+            const token = localStorage.getItem("token");
+
+            let experts = [];
+            let editingId = null;
+
+            // ============================================
+            // Toast
+            // ============================================
+            function showToast(message, type = "success") {
+                const toast = document.getElementById("toast");
+                toast.textContent = message;
+                toast.className = `toast ${type} show`;
+                setTimeout(() => toast.classList.remove("show"), 3000);
+            }
+
+            // ============================================
+            // لود دیتا
+            // ============================================
+            async function loadData() {
+                try {
+                    document.getElementById("loading").style.display = "block";
+                    document.getElementById("experts-table").style.display = "none";
+                    document.getElementById("empty-state").style.display = "none";
+
+                    const res = await fetch("/api/official-experts", {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+
+                    if (!res.ok) {
+                        const err = await res.json();
+                        throw new Error(err.error || "خطا در دریافت اطلاعات");
+                    }
+
+                    experts = await res.json();
+                    renderTable();
+                } catch (error) {
+                    console.error("Load error:", error);
+                    document.getElementById("loading").style.display = "none";
+                    document.getElementById("empty-state").style.display = "block";
+                    showToast("خطا در دریافت اطلاعات: " + error.message, "error");
+                }
+            }
+
+            // ============================================
+            // رندر جدول
+            // ============================================
+            function renderTable() {
+                const tbody = document.getElementById("table-body");
+                const table = document.getElementById("experts-table");
+                const empty = document.getElementById("empty-state");
+                const loading = document.getElementById("loading");
+
+                loading.style.display = "none";
+
+                if (experts.length === 0) {
+                    table.style.display = "none";
+                    empty.style.display = "block";
+                    return;
+                }
+
+                table.style.display = "table";
+                empty.style.display = "none";
+
+                tbody.innerHTML = experts
+                    .map(
+                        (e, idx) => `
+                <tr>
+                    <td>${toPersianNumbers(idx + 1)}</td>
+                    <td>${e.full_name || "—"}</td>
+                    <td>${e.national_id || "—"}</td>
+                    <td>${e.mobile || "—"}</td>
+                    <td>${e.phone || "—"}</td>
+                    <td>${e.specialty || "—"}</td>
+                    <td>${e.license_number || "—"}</td>
+                    <td>${e.is_active ? '<span class="badge badge-active">✅ فعال</span>' : '<span class="badge badge-inactive">❌ غیرفعال</span>'}</td>
+                    <td>
+                        <div class="actions-cell">
+                            <button class="btn-icon" onclick="openEditModal(${e.id})" title="ویرایش">✏️</button>
+                            <button class="btn-icon danger" onclick="deleteExpert(${e.id})" title="حذف">🗑️</button>
+                        </div>
+                    </td>
+                </tr>
+            `,
+                    )
+                    .join("");
+            }
+
+            // ============================================
+            // فیلتر
+            // ============================================
+            function filterTable() {
+                const search = document
+                    .getElementById("search-input")
+                    .value.trim()
+                    .toLowerCase();
+                const filtered = experts.filter((e) => {
+                    if (search) {
+                        const haystack =
+                            `${e.full_name || ""} ${e.national_id || ""} ${e.license_number || ""} ${e.specialty || ""}`.toLowerCase();
+                        if (!haystack.includes(search)) return false;
+                    }
+                    return true;
+                });
+
+                const tbody = document.getElementById("table-body");
+                if (filtered.length === 0) {
+                    tbody.innerHTML =
+                        '<tr><td colspan="9" style="text-align:center; padding:40px; color:#999;">نتیجه‌ای یافت نشد</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = filtered
+                    .map(
+                        (e, idx) => `
+                <tr>
+                    <td>${toPersianNumbers(idx + 1)}</td>
+                    <td>${e.full_name || "—"}</td>
+                    <td>${e.national_id || "—"}</td>
+                    <td>${e.mobile || "—"}</td>
+                    <td>${e.phone || "—"}</td>
+                    <td>${e.specialty || "—"}</td>
+                    <td>${e.license_number || "—"}</td>
+                    <td>${e.is_active ? '<span class="badge badge-active">✅ فعال</span>' : '<span class="badge badge-inactive">❌ غیرفعال</span>'}</td>
+                    <td>
+                        <div class="actions-cell">
+                            <button class="btn-icon" onclick="openEditModal(${e.id})" title="ویرایش">✏️</button>
+                            <button class="btn-icon danger" onclick="deleteExpert(${e.id})" title="حذف">🗑️</button>
+                        </div>
+                    </td>
+                </tr>
+            `,
+                    )
+                    .join("");
+            }
+
+            // ============================================
+            // Modal: ایجاد
+            // ============================================
+            function openAddModal() {
+                editingId = null;
+                document.getElementById("modal-title").textContent = "➕ افزودن کارشناس";
+                document.getElementById("btn-delete").style.display = "none";
+                clearForm();
+                document.getElementById("modal-overlay").classList.add("open");
+                setTimeout(() => document.getElementById("input-full-name").focus(), 100);
+            }
+
+            // ============================================
+            // Modal: ویرایش
+            // ============================================
+            function openEditModal(id) {
+                const e = experts.find((x) => x.id === id);
+                if (!e) return;
+
+                editingId = id;
+                document.getElementById("modal-title").textContent = "✏️ ویرایش کارشناس";
+                document.getElementById("btn-delete").style.display = "inline-block";
+
+                fillForm(e);
+                document.getElementById("modal-overlay").classList.add("open");
+            }
+
+            // ============================================
+            // پر کردن فرم
+            // ============================================
+            function fillForm(e) {
+                const setVal = (id, val) => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = val !== null && val !== undefined ? val : "";
+                };
+
+                setVal("input-full-name", e.full_name);
+                setVal("input-national-id", e.national_id);
+                setVal("input-mobile", e.mobile);
+                setVal("input-phone", e.phone);
+                setVal("input-specialty", e.specialty);
+                setVal("input-license-number", e.license_number);
+                setVal("input-address", e.address);
+                setVal("input-notes", e.notes);
+
+                document.getElementById("input-is-active").checked = !!e.is_active;
+            }
+
+            // ============================================
+            // پاک کردن فرم
+            // ============================================
+            function clearForm() {
+                const ids = [
+                    "input-full-name",
+                    "input-national-id",
+                    "input-mobile",
+                    "input-phone",
+                    "input-specialty",
+                    "input-license-number",
+                    "input-address",
+                    "input-notes",
+                ];
+                ids.forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = "";
+                });
+                document.getElementById("input-is-active").checked = true;
+            }
+
+            // ============================================
+            // ذخیره
+            // ============================================
+            async function saveExpert() {
+                const fullName = document.getElementById("input-full-name").value.trim();
+
+                if (!fullName) {
+                    showToast("نام و نام خانوادگی الزامی است", "error");
+                    return;
+                }
+
+                const getVal = (id) => {
+                    const el = document.getElementById(id);
+                    return el ? el.value.trim() : "";
+                };
+
+                const body = {
+                    full_name: fullName,
+                    national_id: getVal("input-national-id") || null,
+                    mobile: getVal("input-mobile") || null,
+                    phone: getVal("input-phone") || null,
+                    specialty: getVal("input-specialty") || null,
+                    license_number: getVal("input-license-number") || null,
+                    address: getVal("input-address") || null,
+                    notes: getVal("input-notes") || null,
+                    is_active: document.getElementById("input-is-active").checked,
+                };
+
+                const btn = document.getElementById("btn-save");
+                btn.disabled = true;
+                btn.textContent = "در حال ذخیره...";
+
+                try {
+                    const url = editingId
+                        ? `/api/official-experts/${editingId}`
+                        : "/api/official-experts";
+                    const method = editingId ? "PUT" : "POST";
+
+                    const res = await fetch(url, {
+                        method,
+                        headers: {
+                            "Content-Type": "application/json",
+                            Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify(body),
+                    });
+
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || "خطا در ذخیره");
+
+                    showToast(
+                        editingId
+                            ? "کارشناس با موفقیت ویرایش شد"
+                            : "کارشناس با موفقیت اضافه شد",
+                    );
+                    closeModal();
+                    await loadData();
+                } catch (error) {
+                    showToast(error.message, "error");
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = "ذخیره";
+                }
+            }
+
+            // ============================================
+            // حذف از داخل مدال
+            // ============================================
+            async function deleteFromModal() {
+                if (!editingId) return;
+                if (!confirm("مطمئن هستید این کارشناس حذف شود؟")) return;
+                await deleteExpert(editingId);
+                closeModal();
+            }
+
+            // ============================================
+            // حذف
+            // ============================================
+            async function deleteExpert(id) {
+                if (!confirm("مطمئن هستید این کارشناس حذف شود؟")) return;
+
+                try {
+                    const res = await fetch(`/api/official-experts/${id}`, {
+                        method: "DELETE",
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || "خطا در حذف");
+
+                    showToast("کارشناس با موفقیت حذف شد");
+                    await loadData();
+                } catch (error) {
+                    showToast(error.message, "error");
+                }
+            }
+
+            // ============================================
+            // بستن مدال
+            // ============================================
+            function closeModal() {
+                document.getElementById("modal-overlay").classList.remove("open");
+                editingId = null;
+            }
+
+            // ============================================
+            // Event Listeners
+            // ============================================
+            document.getElementById("modal-overlay")?.addEventListener("click", (e) => {
+                if (e.target.id === "modal-overlay") closeModal();
+            });
+
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") closeModal();
+            });
+
+            // ============================================
+            // شروع
+            // ============================================
+            loadData();
+        </script>
+    </body>
+</html>

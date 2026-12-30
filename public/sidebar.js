@@ -86,12 +86,18 @@ async function renderSidebar() {
       url: "/base-info.html",
       permission: "base_info.view",
     },
-  {
-  icon: "🏠",
-  title: "سامانه املاک",
-  url: "/real-estate.html",
-  permission: "real_estate.view",
-},
+     {
+      icon: "🏠",
+      title: "سامانه املاک",
+      permission: "real_estate.view",
+      children: [
+        { icon: "📋", title: "لیست املاک", url: "/real-estate.html", permission: "real_estate.view" },
+        { icon: "🏗️", title: "فرآیند تملک", url: "/acquisition.html", permission: "acquisition.view" },
+        { icon: "⚖️", title: "کارشناسان رسمی", url: "/official-experts.html", permission: "acquisition.view" },
+        { icon: "📥", title: "کارتابل من", url: "/inbox.html", permission: null },
+      ],
+    },
+
     {
       icon: "👥",
       title: hasPermission('persons.view') ? "اشخاص" : "پرونده من",
@@ -456,6 +462,33 @@ function renderBreadcrumb() {
     title: "نرخ‌های اقتصادی",
     parent: "/base-info.html",
 },
+
+
+    "/real-estate.html": {
+      icon: "🏠",
+      title: "سامانه املاک",
+      parent: "/base-info.html",
+    },
+    "/acquisition.html": {
+      icon: "🏗️",
+      title: "فرآیند تملک",
+      parent: "/real-estate.html",
+    },
+    "/acquisition-detail.html": {
+      icon: "📋",
+      title: "جزئیات پرونده تملک",
+      parent: "/acquisition.html",
+    },
+       "/inbox.html": {
+      icon: "📥",
+      title: "کارتابل من",
+      parent: "/real-estate.html",
+    },
+    "/official-experts.html": {
+      icon: "⚖️",
+      title: "کارشناسان رسمی",
+      parent: "/real-estate.html",
+    },
   };
   
   const current = pathMap[currentPath];
@@ -666,6 +699,32 @@ function renderBreadcrumb() {
     title: "نرخ‌های اقتصادی",
     parent: "/base-info.html",
 },
+
+    "/real-estate.html": {
+      icon: "🏠",
+      title: "سامانه املاک",
+      parent: "/base-info.html",
+    },
+    "/acquisition.html": {
+      icon: "🏗️",
+      title: "فرآیند تملک",
+      parent: "/real-estate.html",
+    },
+    "/acquisition-detail.html": {
+      icon: "📋",
+      title: "جزئیات پرونده تملک",
+      parent: "/acquisition.html",
+    },
+      "/inbox.html": {
+      icon: "📥",
+      title: "کارتابل من",
+      parent: "/real-estate.html",
+    },
+    "/official-experts.html": {
+      icon: "⚖️",
+      title: "کارشناسان رسمی",
+      parent: "/real-estate.html",
+    },
   };
   
   const current = pathMap[currentPath];
@@ -877,6 +936,11 @@ function renderTopBar() {
     "/goods.html": { icon: "📦", title: "کالا و خدمات" },
         "/real-estate.html": { icon: "🏠", title: "سامانه املاک" },
     "/economic-rates.html": { icon: "📊", title: "نرخ‌های اقتصادی" },
+        "/real-estate.html": { icon: "🏠", title: "سامانه املاک" },
+    "/acquisition.html": { icon: "🏗️", title: "فرآیند تملک" },
+    "/acquisition-detail.html": { icon: "📋", title: "جزئیات پرونده" },
+    "/inbox.html": { icon: "📥", title: "کارتابل من" },
+    "/official-experts.html": { icon: "⚖️", title: "کارشناسان رسمی" },
   };
 
   const pageInfo = pageTitles[currentPath] || {

@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>جزئیات پرونده تملک</title>
+        <link rel="stylesheet" href="/sidebar.css">
+        <script src="/sidebar.js"></script>
+        <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css"/>
+        <script src="/lib/jquery-3.7.1.min.js"></script>
+        <script src="/lib/persian-date.min.js"></script>
+        <script src="/lib/persian-datepicker.min.js"></script>
+        <link rel="stylesheet" href="/lib/persian-datepicker.min.css"/>
+
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+            .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 10001;
+    padding: 20px;
+}
+
+/* ============================================ */
+/* Modal */
+/* ============================================ */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 10001;
+    padding: 20px;
+}
+
+.modal-overlay.open { display: flex; }
+
+.modal {
+    background: white;
+    border-radius: 12px;
+    padding: 25px;
+    max-width: 700px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+    animation: slideUp 0.2s;
+}
+
+@keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.modal h3 {
+    margin: 0 0 20px 0;
+    font-size: 17px;
+    color: #333;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid #e9ecef;
+}
+
+.btn-cancel {
+    padding: 10px 20px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-family: 'Vazirmatn', Tahoma, sans-serif;
+    font-size: 13px;
+    background: #e9ecef;
+    color: #333;
+}
+
+.btn-cancel:hover { background: #dee2e6; }
+
+            body {
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                background: #f0f2f5;
+                margin: 0;
+                padding: 20px;
+            }
+
+            .container {
+                max-width: 1400px;
+                margin: 0 auto;
+            }
+
+            .header {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                padding: 20px 30px;
+                border-radius: 10px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 20px;
+                flex-wrap: wrap;
+                gap: 15px;
+            }
+
+            .header h1 {
+                margin: 0;
+                font-size: 20px;
+            }
+
+            .header-actions {
+                display: flex;
+                gap: 10px;
+            }
+
+            .btn {
+                padding: 8px 16px;
+                border-radius: 6px;
+                border: none;
+                cursor: pointer;
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                font-size: 13px;
+                font-weight: bold;
+                transition: all 0.2s;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+            .btn-primary {
+                background: #667eea;
+                color: white;
+            }
+            .btn-primary:hover {
+                background: #5a67d8;
+            }
+
+            .btn-success {
+                background: #28a745;
+                color: white;
+            }
+            .btn-success:hover {
+                background: #218838;
+            }
+
+            .btn-warning {
+                background: #fd7e14;
+                color: white;
+            }
+            .btn-warning:hover {
+                background: #e36a0a;
+            }
+
+            .btn-danger {
+                background: #dc3545;
+                color: white;
+            }
+            .btn-danger:hover {
+                background: #c82333;
+            }
+
+            .btn-secondary {
+                background: #e9ecef;
+                color: #333;
+            }
+            .btn-secondary:hover {
+                background: #dee2e6;
+            }
+
+            .btn:disabled {
+                opacity: 0.5;
+                cursor: not-allowed;
+            }
+
+            /* ============================================ */
+            /* کارت‌های خلاصه */
+            /* ============================================ */
+            .summary-cards {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+                gap: 15px;
+                margin-bottom: 20px;
+            }
+
+            .summary-card {
+                background: white;
+                border-radius: 10px;
+                padding: 18px;
+                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+                display: flex;
+                align-items: center;
+                gap: 12px;
+            }
+
+            .summary-card .icon {
+                font-size: 32px;
+            }
+
+            .summary-card .label {
+                font-size: 12px;
+                color: #666;
+                margin-bottom: 4px;
+            }
+
+            .summary-card .value {
+                font-size: 18px;
+                font-weight: bold;
+                color: #333;
+            }
+
+            /* ============================================ */
+            /* Stepper (گردش کار) */
+            /* ============================================ */
+            .stepper-container {
+                background: white;
+                border-radius: 10px;
+                padding: 20px;
+                margin-bottom: 20px;
+                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+                overflow-x: auto;
+            }
+
+            .stepper {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                min-width: 1200px;
+                padding: 10px 0;
+            }
+
+            .step {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 6px;
+                flex: 1;
+                position: relative;
+            }
+
+            .step-circle {
+                width: 40px;
+                height: 40px;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: bold;
+                font-size: 13px;
+                border: 2px solid #dee2e6;
+                background: white;
+                color: #6c757d;
+                transition: all 0.3s;
+                z-index: 2;
+            }
+
+            .step.completed .step-circle {
+                background: #28a745;
+                border-color: #28a745;
+                color: white;
+            }
+
+            .step.current .step-circle {
+                background: #667eea;
+                border-color: #667eea;
+                color: white;
+                box-shadow: 0 0 0 6px rgba(102, 126, 234, 0.2);
+            }
+
+            .step.pending .step-circle {
+                background: #fff3cd;
+                border-color: #ffc107;
+                color: #856404;
+            }
+
+            .step-label {
+                font-size: 11px;
+                font-weight: bold;
+                text-align: center;
+                color: #444;
+                max-width: 100px;
+                line-height: 1.3;
+            }
+
+            .step.current .step-label {
+                color: #667eea;
+            }
+            .step.completed .step-label {
+                color: #28a745;
+            }
+
+            .step-connector {
+                flex: 1;
+                height: 2px;
+                background: #dee2e6;
+                margin: 0 -10px;
+                position: relative;
+                top: -10px;
+            }
+
+            .step-connector.completed {
+                background: #28a745;
+            }
+
+            /* ============================================ */
+            /* بخش‌ها */
+            /* ============================================ */
+            .section-card {
+                background: white;
+                border-radius: 10px;
+                padding: 20px;
+                margin-bottom: 20px;
+                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            }
+
+            .section-title {
+                font-size: 15px;
+                font-weight: bold;
+                color: #333;
+                margin: 0 0 15px 0;
+                padding-bottom: 10px;
+                border-bottom: 2px solid #e9ecef;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .info-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+                gap: 12px;
+            }
+
+            .info-item {
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            .info-item .label {
+                font-size: 11px;
+                color: #666;
+                font-weight: bold;
+            }
+
+            .info-item .value {
+                font-size: 13px;
+                color: #333;
+                background: #f8f9fa;
+                padding: 6px 10px;
+                border-radius: 6px;
+                min-height: 20px;
+            }
+
+            /* ============================================ */
+            /* Timeline */
+            /* ============================================ */
+            .timeline {
+                position: relative;
+                padding-right: 30px;
+            }
+
+            .timeline::before {
+                content: "";
+                position: absolute;
+                right: 10px;
+                top: 0;
+                bottom: 0;
+                width: 2px;
+                background: #e9ecef;
+            }
+
+            .timeline-item {
+                position: relative;
+                padding: 10px 0;
+                margin-bottom: 15px;
+            }
+
+            .timeline-item::before {
+                content: "";
+                position: absolute;
+                right: 2px;
+                top: 15px;
+                width: 18px;
+                height: 18px;
+                border-radius: 50%;
+                background: #667eea;
+                border: 3px solid white;
+                box-shadow: 0 0 0 2px #e9ecef;
+            }
+
+            .timeline-content {
+                background: #f8f9fa;
+                padding: 12px 15px;
+                border-radius: 8px;
+                margin-right: 30px;
+            }
+
+            .timeline-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 5px;
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .timeline-action {
+                font-weight: bold;
+                font-size: 13px;
+                color: #667eea;
+            }
+
+            .timeline-date {
+                font-size: 11px;
+                color: #999;
+            }
+
+            .timeline-details {
+                font-size: 12px;
+                color: #666;
+                background: white;
+                padding: 6px 10px;
+                border-radius: 4px;
+                margin-top: 6px;
+                direction: ltr;
+                text-align: left;
+                font-family: monospace;
+            }
+
+            .timeline-actor {
+                font-size: 11px;
+                color: #666;
+                margin-top: 4px;
+            }
+
+            /* ============================================ */
+            /* Badge */
+            /* ============================================ */
+            .badge {
+                display: inline-block;
+                padding: 3px 10px;
+                border-radius: 12px;
+                font-size: 11px;
+                font-weight: bold;
+            }
+
+            .badge-stage {
+                background: #e7f3ff;
+                color: #0066cc;
+            }
+            .badge-status-draft {
+                background: #e9ecef;
+                color: #6c757d;
+            }
+            .badge-status-pending {
+                background: #fff3cd;
+                color: #856404;
+            }
+            .badge-status-approved {
+                background: #d4edda;
+                color: #155724;
+            }
+            .badge-status-rejected {
+                background: #f8d7da;
+                color: #721c24;
+            }
+            .badge-status-completed {
+                background: #cce5ff;
+                color: #004085;
+            }
+            .badge-status-objection {
+                background: #f8d7da;
+                color: #721c24;
+            }
+            .badge-status-auto_approved {
+                background: #d4edda;
+                color: #155724;
+            }
+
+            /* ============================================ */
+            /* Empty / Loading */
+            /* ============================================ */
+            .loading,
+            .empty-state {
+                text-align: center;
+                padding: 60px 20px;
+                color: #999;
+                font-size: 14px;
+            }
+
+            .loading .spinner {
+                display: inline-block;
+                width: 30px;
+                height: 30px;
+                border: 3px solid #e9ecef;
+                border-top-color: #667eea;
+                border-radius: 50%;
+                animation: spin 0.8s linear infinite;
+                margin-bottom: 15px;
+            }
+
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+
+            /* ============================================ */
+            /* Toast */
+            /* ============================================ */
+            .toast {
+                position: fixed;
+                bottom: 30px;
+                left: 50%;
+                transform: translateX(-50%) translateY(100px);
+                background: #333;
+                color: white;
+                padding: 12px 24px;
+                border-radius: 8px;
+                font-size: 14px;
+                box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+                z-index: 10002;
+                transition: transform 0.3s;
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+            }
+
+            .toast.show {
+                transform: translateX(-50%) translateY(0);
+            }
+            .toast.success {
+                background: #28a745;
+            }
+            .toast.error {
+                background: #dc3545;
+            }
+
+            /* ============================================ */
+            /* Dark Mode */
+            /* ============================================ */
+            body.dark {
+                background: #1a202c;
+                color: #e2e8f0;
+            }
+
+            body.dark .section-card,
+            body.dark .stepper-container,
+            body.dark .summary-card {
+                background: #2d3748;
+                color: #e2e8f0;
+            }
+
+            body.dark .info-item .value {
+                background: #1a202c;
+                color: #e2e8f0;
+            }
+
+            body.dark .timeline-content {
+                background: #374151;
+            }
+
+            body.dark .timeline-details {
+                background: #1a202c;
+                color: #cbd5e0;
+            }
+
+            body.dark .section-title {
+                color: #e2e8f0;
+                border-bottom-color: #4a5568;
+            }
+
+            body.dark .btn-secondary {
+                background: #4a5568;
+                color: #e2e8f0;
+            }
+
+            @media (max-width: 768px) {
+                .header {
+                    padding: 15px 20px;
+                }
+                .header h1 {
+                    font-size: 17px;
+                }
+                .info-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
+        </style>
+    </head>
+    <body>
+
+        <div class="container">
+            <div class="header">
+                <h1>📋 جزئیات پرونده تملک</h1>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick="goBack()">↩️ بازگشت</button>
+                    <button class="btn btn-primary" onclick="openEditModal()" id="btn-edit">✏️ ویرایش</button>
+                </div>
+            </div>
+
+            <div id="content">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <div>در حال بارگذاری...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast -->
+        <div class="toast" id="toast"></div>
+
+        <script src="/common.js"></script>
+        <script>
+            // ============================================
+            // وضعیت
+            // ============================================
+            if (!isTokenValid()) {
+                localStorage.removeItem("token");
+                localStorage.removeItem("user");
+                window.location.href = "/login.html";
+            }
+
+            const token = localStorage.getItem("token");
+            const urlParams = new URLSearchParams(window.location.search);
+            const caseId = urlParams.get("id");
+
+            if (!caseId) {
+                window.location.href = "/acquisition.html";
+            }
+
+            let caseData = null;
+            let workflowData = [];
+            let signaturesData = [];
+            let votesData = [];
+
+            const STAGE_LABELS = {
+                1: "اطلاعات ملک",
+                2: "انتخاب کارشناس",
+                3: "دعوت مالک",
+                4: "توافق و صورتجلسه",
+                5: "امضای شهردار",
+                6: "دبیرخانه شورا",
+                7: "رأی‌گیری شورا",
+                8: "هیئت تطبیق",
+                9: "تصویب شد",
+                10: "در حال اجرا",
+                11: "تکمیل شد",
+            };
+
+            const STATUS_LABELS = {
+                draft: "پیش‌نویس",
+                pending: "در انتظار",
+                approved: "تصویب‌شده",
+                rejected: "رد شده",
+                completed: "تکمیل‌شده",
+                objection: "ایراد هیئت تطبیق",
+                auto_approved: "تصویب خودکار",
+            };
+
+            const TYPE_LABELS = {
+                land: "زمین",
+                building: "ساختمان",
+                hall: "سالن",
+                highway: "بزرگراه",
+                street: "خیابان",
+                passage: "معبر",
+                sidewalk: "پیاده‌رو",
+                other: "سایر",
+            };
+
+            const STRUCTURE_LABELS = {
+                concrete: "بتنی",
+                steel: "فلزی",
+                brick: "آجری",
+                adobe: "خشتی",
+                other: "سایر",
+            };
+
+            const ROLE_LABELS = {
+                property_officer: "مسئول املاک",
+                mayor: "شهردار",
+                council_secretary: "دبیر شورا",
+                council_member: "عضو شورا",
+                governor: "فرماندار",
+            };
+
+            const ACTION_LABELS = {
+                created: "ایجاد پرونده",
+                expert_assigned: "انتخاب کارشناس",
+                owner_invited: "دعوت مالک",
+                negotiated: "توافق و صورتجلسه",
+                sent_to_mayor: "ارسال به شهردار",
+                mayor_approved: "امضای شهردار",
+                council_voting: "رأی‌گیری شورا",
+                governor_pending: "ارسال به هیئت تطبیق",
+                advanced: "انتقال به مرحله بعد",
+                completed: "تکمیل پرونده",
+            };
+
+            // ============================================
+            // Toast
+            // ============================================
+            function showToast(message, type = "success") {
+                const toast = document.getElementById("toast");
+                toast.textContent = message;
+                toast.className = `toast ${type} show`;
+                setTimeout(() => toast.classList.remove("show"), 3000);
+            }
+
+            // ============================================
+            // لود دیتا
+            // ============================================
+            async function loadData() {
+                try {
+                    const res = await fetch(`/api/acquisition/${caseId}`, {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+
+                    if (!res.ok) {
+                        const err = await res.json();
+                        throw new Error(err.error || "خطا در دریافت اطلاعات");
+                    }
+
+                    const data = await res.json();
+                    caseData = data.case;
+                    workflowData = data.workflow || [];
+                    signaturesData = data.signatures || [];
+                    votesData = data.votes || [];
+
+                    renderPage();
+
+// لود نام کارشناس اگه انتخاب شده
+                if (caseData.expert_id) {
+                    try {
+                        const expertRes = await fetch(`/api/official-experts/${caseData.expert_id}`, {
+                            headers: { 'Authorization': `Bearer ${token}` }
+                        });
+                        if (expertRes.ok) {
+                            const expert = await expertRes.json();
+                            const el = document.getElementById('selected-expert-name');
+                            if (el) el.textContent = expert.full_name || '—';
+                        }
+                    } catch (e) {}
+                }
+
+                } catch (error) {
+                    console.error("Load error:", error);
+                    document.getElementById("content").innerHTML = `
+                    <div class="empty-state">
+                        <div style="font-size: 40px; margin-bottom: 15px;">❌</div>
+                        <div>خطا در دریافت اطلاعات: ${error.message}</div>
+                        <div style="margin-top: 15px;">
+                            <button class="btn btn-secondary" onclick="goBack()">بازگشت</button>
+                        </div>
+                    </div>
+                `;
+                }
+            }
+
+            // ============================================
+            // رندر صفحه
+            // ============================================
+            function renderPage() {
+                const c = caseData;
+                if (!c) return;
+
+                document.getElementById("content").innerHTML = `
+                <!-- کارت‌های خلاصه -->
+                <div class="summary-cards">
+                    <div class="summary-card">
+                        <div class="icon">📊</div>
+                        <div>
+                            <div class="label">مرحله فعلی</div>
+                            <div class="value">${STAGE_LABELS[c.current_stage] || c.current_stage}</div>
+                        </div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="icon">🏷️</div>
+                        <div>
+                            <div class="label">وضعیت</div>
+                            <div class="value"><span class="badge badge-status-${c.current_status}">${STATUS_LABELS[c.current_status] || c.current_status}</span></div>
+                        </div>
+                    </div>
+                    <div class="summary-card">
+                        <div class="icon">👤</div>
+                        <div>
+                            <div class="label">مسئول فعلی</div>
+                            <div class="value">${ROLE_LABELS[c.current_assignee_role] || c.current_assignee_role || "—"}</div>
+                        </div>
+                    </div>
+                    ${c.expert_id ? `
+                    <div class="summary-card">
+                        <div class="icon">⚖️</div>
+                        <div>
+                            <div class="label">کارشناس انتخاب‌شده</div>
+                            <div class="value" id="selected-expert-name">در حال بارگذاری...</div>
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    <div class="summary-card">
+                        <div class="icon">📅</div>
+                        <div>
+                            <div class="label">تاریخ ایجاد</div>
+                            <div class="value">${c.created_at_shamsi ? toPersianNumbers(c.created_at_shamsi) : '—'}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stepper -->
+                <div class="stepper-container">
+                    <div class="stepper" id="stepper"></div>
+                </div>
+
+                <!-- دکمه‌های عملیات -->
+                <div class="section-card" style="text-align:center;">
+                    ${renderActionButtons(c)}
+                </div>
+
+                <!-- اطلاعات ملک -->
+                <div class="section-card">
+                    <h3 class="section-title">📋 اطلاعات ملک</h3>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="label">عنوان ملک</div>
+                            <div class="value">${c.property_title || "—"}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">نوع دارایی</div>
+                            <div class="value">${TYPE_LABELS[c.property_type] || c.property_type || "—"}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">آدرس</div>
+                            <div class="value">${c.property_address || "—"}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">متراژ کل</div>
+                            <div class="value">${c.total_area ? toPersianNumbers(c.total_area) + " متر مربع" : "—"}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">متراژ عرصه</div>
+                            <div class="value">${c.land_area ? toPersianNumbers(c.land_area) + " متر مربع" : "—"}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">متراژ اعیان</div>
+                            <div class="value">${c.building_area ? toPersianNumbers(c.building_area) + " متر مربع" : "—"}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">سند ثبتی</div>
+                            <div class="value">${c.has_document ? "✅ دارد" : "❌ ندارد"}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">بخش ثبتی</div>
+                            <div class="value">${c.document_district || "—"}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">شماره اصلی / فرعی</div>
+                            <div class="value">${c.document_main_no || "—"} / ${c.document_sub_no || "—"}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- مالکیت -->
+                <div class="section-card">
+                    <h3 class="section-title">👤 مالکیت</h3>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="label">نام مالک قبل</div>
+                            <div class="value">${c.previous_owner_name || "—"}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">تلفن مالک</div>
+                            <div class="value">${c.previous_owner_phone || "—"}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">کاربری قبل</div>
+                            <div class="value">${c.previous_usage_type || "—"}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">کاربری فعلی</div>
+                            <div class="value">${c.current_usage_type || "—"}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- مشخصات فنی -->
+                <div class="section-card">
+                    <h3 class="section-title">🔧 مشخصات فنی</h3>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="label">نوع ساخت</div>
+                            <div class="value">${STRUCTURE_LABELS[c.structure_type] || c.structure_type || "—"}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">تاریخ تملک</div>
+                            <div class="value">${c.acquisition_date_shamsi || "—"}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">عمر سازه (سال)</div>
+                            <div class="value">${c.structure_age_at_acquisition || "—"}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- اطلاعات مالی -->
+                <div class="section-card">
+                    <h3 class="section-title">💰 اطلاعات مالی (ریال)</h3>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="label">مبلغ نظریه کارشناس</div>
+                            <div class="value">${c.expert_price ? toPersianNumbers(c.expert_price) : "—"}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">مبلغ توافق‌شده</div>
+                            <div class="value">${c.agreed_price ? toPersianNumbers(c.agreed_price) : "—"}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">تفاوت</div>
+                            <div class="value">${c.price_difference ? toPersianNumbers(c.price_difference) : "—"}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- طرح عمرانی -->
+                <div class="section-card">
+                    <h3 class="section-title">🛣️ طرح عمرانی</h3>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="label">متراژ در طرح</div>
+                            <div class="value">${c.area_in_project ? toPersianNumbers(c.area_in_project) + " متر مربع" : "—"}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">عنوان طرح</div>
+                            <div class="value">${c.project_title || "—"}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="label">باقیمانده خارج طرح</div>
+                            <div class="value">${c.area_outside_project ? toPersianNumbers(c.area_outside_project) + " متر مربع" : "—"}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- یادداشت -->
+                ${
+                                c.notes
+                                    ? `
+                <div class="section-card">
+                    <h3 class="section-title">📝 یادداشت</h3>
+                    <div class="value">${c.notes}</div>
+                </div>
+                `
+                                    : ""
+                            }
+
+                <!-- گردش کار -->
+                <div class="section-card">
+                    <h3 class="section-title">📜 تاریخچه گردش کار</h3>
+                    <div class="timeline" id="timeline"></div>
+                </div>
+
+                <!-- امضاها -->
+                ${
+                                signaturesData.length > 0
+                                    ? `
+                <div class="section-card">
+                    <h3 class="section-title">✍️ امضاها (${toPersianNumbers(signaturesData.length)})</h3>
+                    <div id="signatures-list"></div>
+                </div>
+                `
+                                    : ""
+                            }
+
+                <!-- رأی‌گیری شورا -->
+                ${
+                                votesData.length > 0
+                                    ? `
+                <div class="section-card">
+                    <h3 class="section-title">🗳️ رأی‌گیری شورا (${toPersianNumbers(votesData.length)})</h3>
+                    <div id="votes-list"></div>
+                </div>
+                `
+                                    : ""
+                            }
+            `;
+
+                renderStepper();
+                renderTimeline();
+                if (signaturesData.length > 0) renderSignatures();
+                if (votesData.length > 0) renderVotes();
+            }
+
+            // ============================================
+            // Stepper
+            // ============================================
+            function renderStepper() {
+                const stepper = document.getElementById("stepper");
+                if (!stepper) return;
+
+                const current = caseData.current_stage;
+
+                let html = "";
+                for (let i = 1; i <= 11; i++) {
+                    let cls = "pending";
+                    if (i < current) cls = "completed";
+                    else if (i === current) cls = "current";
+
+                    html += `
+                    <div class="step ${cls}">
+                        <div class="step-circle">${i < current ? "✓" : toPersianNumbers(i)}</div>
+                        <div class="step-label">${STAGE_LABELS[i] || i}</div>
+                    </div>
+                `;
+                    if (i < 11)
+                        html += `<div class="step-connector ${i < current ? "completed" : ""}"></div>`;
+                }
+
+                stepper.innerHTML = html;
+            }
+
+            // ============================================
+            // Timeline
+            // ============================================
+            function renderTimeline() {
+                const timeline = document.getElementById("timeline");
+                if (!timeline) return;
+
+                if (workflowData.length === 0) {
+                    timeline.innerHTML =
+                        '<div style="text-align:center; padding:20px; color:#999;">تاریخچه‌ای ثبت نشده</div>';
+                    return;
+                }
+
+                timeline.innerHTML = workflowData
+                    .map(
+                        (w) => `
+                <div class="timeline-item">
+                    <div class="timeline-content">
+                        <div class="timeline-header">
+                            <span class="timeline-action">${ACTION_LABELS[w.action] || w.action}</span>
+                            <span class="timeline-date">${w.created_at_shamsi ? toPersianNumbers(w.created_at_shamsi) : '—'}</span>
+                        </div>
+                        <div class="timeline-actor">
+                            👤 ${w.actor_name || "—"} (${w.actor_role || "—"})
+                        </div>
+                       ${w.details && w.details !== '{}' ? (() => {
+    try {
+        const d = JSON.parse(w.details);
+        const LABELS = {
+            property_title: "عنوان ملک",
+            expert_name: "نام کارشناس",
+            sms_sent: "پیامک ارسال شد",
+            agreed_price: "قیمت توافقی",
+            mayor_approved: "امضای شهردار",
+            council_voting: "رأی‌گیری شورا",
+            governor_pending: "ارسال به هیئت تطبیق",
+            // ... هر کلید دیگه
+        };
+        const items = Object.entries(d).map(([k, v]) => {
+            const label = LABELS[k] || k;
+            const value = typeof v === 'boolean' ? (v ? '✅ بله' : '❌ خیر') : v;
+            return `<div><b>${label}:</b> ${value}</div>`;
+        }).join('');
+        return `<div class="timeline-details">${items}</div>`;
+    } catch (e) {
+        return `<div class="timeline-details">${w.details}</div>`;
+    }
+})() : ''}
+                    </div>
+                </div>
+            `,
+                    )
+                    .join("");
+            }
+
+            // ============================================
+            // امضاها
+            // ============================================
+            function renderSignatures() {
+                const container = document.getElementById("signatures-list");
+                if (!container) return;
+
+                container.innerHTML = signaturesData
+                    .map(
+                        (s) => `
+                <div style="padding:10px; border-bottom:1px solid #e9ecef; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <div style="font-weight:bold; font-size:13px;">${s.signer_name || "—"}</div>
+                        <div style="font-size:11px; color:#666;">${s.signer_type || "—"}</div>
+                    </div>
+                    <div style="text-align:left;">
+                        <div style="font-size:11px; color:#666;">${s.signed_at_shamsi ? toPersianNumbers(s.signed_at_shamsi) : '—'}</div>
+                        <span class="badge ${s.is_approved ? "badge-status-approved" : "badge-status-rejected"}">
+                            ${s.is_approved ? "✅ امضا" : "❌ رد"}
+                        </span>
+                    </div>
+                </div>
+            `,
+                    )
+                    .join("");
+            }
+
+            // ============================================
+            // رأی‌گیری شورا
+            // ============================================
+            function renderVotes() {
+                const container = document.getElementById("votes-list");
+                if (!container) return;
+
+                container.innerHTML = votesData
+                    .map(
+                        (v) => `
+                <div style="padding:10px; border-bottom:1px solid #e9ecef; display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <div style="font-weight:bold; font-size:13px;">${v.member_name || "—"}</div>
+                        <div style="font-size:11px; color:#666;">${v.comment || ""}</div>
+                    </div>
+                    <div style="text-align:left;">
+                        <div style="font-size:11px; color:#666;">${v.voted_at_shamsi ? toPersianNumbers(v.voted_at_shamsi) : '—'}</div>
+                        <span class="badge ${v.vote === "approve" ? "badge-status-approved" : v.vote === "reject" ? "badge-status-rejected" : "badge-status-draft"}">
+                            ${v.vote === "approve" ? "✅ موافق" : v.vote === "reject" ? "❌ مخالف" : "⏸️ ممتنع"}
+                        </span>
+                    </div>
+                </div>
+            `,
+                    )
+                    .join("");
+            }
+
+            // ============================================
+            // دکمه‌های عملیات
+            // ============================================
+                   function renderActionButtons(c) {
+            if (c.current_stage >= 11) {
+                return '<span style="color:#28a745; font-weight:bold;">✅ پرونده تکمیل شده</span>';
+            }
+
+            if (c.current_status === 'rejected') {
+                return '<span style="color:#dc3545; font-weight:bold;">❌ پرونده رد شده</span>';
+            }
+
+            let buttons = '';
+
+            // مرحله ۲: انتخاب کارشناس
+            if (c.current_stage === 2) {
+                buttons += `<button class="btn btn-warning" onclick="openExpertModal()" style="background:#17a2b8;">⚖️ انتخاب کارشناس</button>`;
+            }
+
+            // دکمه‌ی انتقال به مرحله بعد
+            const nextStageInfo = STAGE_LABELS[c.current_stage + 1];
+            buttons += `<button class="btn btn-success" onclick="advanceStage()" id="btn-advance">➡️ انتقال به مرحله بعد (${nextStageInfo || '?'})</button>`;
+
+            return buttons;
+        }
+            // ============================================
+            // انتقال به مرحله بعد
+            // ============================================
+            async function advanceStage() {
+                if (!confirm("آیا مطمئن هستید که می‌خواهید به مرحله بعد منتقل شوید؟"))
+                    return;
+
+                try {
+                    const res = await fetch(`/api/acquisition/${caseId}/advance`, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            Authorization: `Bearer ${token}`,
+                        },
+                        body: JSON.stringify({
+                            action: "advanced",
+                            details: {},
+                        }),
+                    });
+
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.error || "خطا");
+
+                    showToast(`به مرحله «${data.stage_label}» منتقل شد`);
+                    await loadData();
+                } catch (error) {
+                    showToast(error.message, "error");
+                }
+            }
+
+            // ============================================
+            // بازگشت
+            // ============================================
+            function goBack() {
+                window.location.href = "/acquisition.html";
+            }
+
+            // ============================================
+            // ویرایش
+            // ============================================
+            function openEditModal() {
+                window.location.href = `/acquisition.html?edit=${caseId}`;
+            }
+
+                    // ============================================
+        // مدال انتخاب کارشناس
+        // ============================================
+        let allExperts = [];
+        let selectedExpertId = null;
+
+        async function openExpertModal() {
+            selectedExpertId = null;
+            document.getElementById('expert-modal').classList.add('open');
+            document.getElementById('experts-list').innerHTML = '<div style="text-align:center; padding:20px; color:#999;">در حال بارگذاری...</div>';
+
+            try {
+                const res = await fetch('/api/official-experts', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (!res.ok) throw new Error('خطا در دریافت کارشناسان');
+
+                allExperts = await res.json();
+                renderExpertsList(allExperts);
+
+            } catch (error) {
+                console.error('Experts load error:', error);
+                document.getElementById('experts-list').innerHTML = `<div style="text-align:center; padding:20px; color:#dc3545;">خطا: ${error.message}</div>`;
+            }
+        }
+
+        function filterExperts() {
+            const q = document.getElementById('expert-search').value.trim().toLowerCase();
+            if (!q) {
+                renderExpertsList(allExperts);
+                return;
+            }
+            const filtered = allExperts.filter(e => {
+                const haystack = `${e.full_name || ''} ${e.national_id || ''} ${e.license_number || ''} ${e.specialty || ''}`.toLowerCase();
+                return haystack.includes(q);
+            });
+            renderExpertsList(filtered);
+        }
+
+        function renderExpertsList(experts) {
+            const container = document.getElementById('experts-list');
+
+            if (experts.length === 0) {
+                container.innerHTML = '<div style="text-align:center; padding:20px; color:#999;">کارشناسی یافت نشد</div>';
+                return;
+            }
+
+            container.innerHTML = experts.map(e => `
+                <div class="expert-item" onclick="selectExpert(${e.id})" style="padding:12px; border:2px solid #e9ecef; border-radius:8px; margin-bottom:8px; cursor:pointer; transition:all 0.2s;" onmouseover="this.style.borderColor='#667eea'; this.style.background='#f8f9fa';" onmouseout="this.style.borderColor='#e9ecef'; this.style.background='white';">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <div style="font-weight:bold; font-size:14px; color:#333;">${e.full_name || '—'}</div>
+                            <div style="font-size:12px; color:#666; margin-top:4px;">
+                                ${e.specialty ? `🔹 ${e.specialty}` : ''}
+                                ${e.license_number ? ` | 📜 ${e.license_number}` : ''}
+                                ${e.national_id ? ` | 🆔 ${e.national_id}` : ''}
+                            </div>
+                            <div style="font-size:11px; color:#999; margin-top:4px;">
+                                ${e.mobile ? `📱 ${e.mobile}` : ''} ${e.phone ? `| ☎️ ${e.phone}` : ''}
+                            </div>
+                        </div>
+                        <div>
+                            ${e.is_active ? '<span style="background:#d4edda; color:#155724; padding:3px 10px; border-radius:12px; font-size:11px; font-weight:bold;">✅ فعال</span>' : '<span style="background:#f8d7da; color:#721c24; padding:3px 10px; border-radius:12px; font-size:11px; font-weight:bold;">❌ غیرفعال</span>'}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function selectExpert(expertId) {
+            if (!confirm('آیا این کارشناس انتخاب شود؟')) return;
+
+            try {
+                const res = await fetch(`/api/acquisition/${caseId}/expert`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ expert_id: expertId })
+                });
+
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'خطا');
+
+                showToast(`کارشناس «${data.expert_name}» انتخاب شد`);
+                closeExpertModal();
+                await loadData();
+
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        }
+
+        function closeExpertModal() {
+            document.getElementById('expert-modal').classList.remove('open');
+        }
+
+        document.getElementById('expert-modal')?.addEventListener('click', (e) => {
+            if (e.target.id === 'expert-modal') closeExpertModal();
+        });
+
+            // ============================================
+            // شروع
+            // ============================================
+            loadData();
+        </script>
+
+        <!-- Modal: انتخاب کارشناس -->
+        <div class="modal-overlay" id="expert-modal">
+            <div class="modal" style="max-width: 700px;">
+                <h3>⚖️ انتخاب کارشناس رسمی دادگستری</h3>
+
+                <div style="margin-bottom: 15px;">
+                    <input type="text" id="expert-search" placeholder="🔍 جستجو (نام، کد ملی، پروانه...)" oninput="filterExperts()" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif;"/>
+                </div>
+
+                <div id="experts-list" style="max-height:400px; overflow-y:auto;">
+                    <div style="text-align:center; padding:20px; color:#999;">در حال بارگذاری...</div>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="btn-cancel" onclick="closeExpertModal()">انصراف</button>
+                </div>
+            </div>
+        </div>
+
+    </body>
+</html>

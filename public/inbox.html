@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>کارتابل من</title>
+        <link rel="stylesheet" href="/sidebar.css">
+        <script src="/sidebar.js"></script>
+        <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css"/>
+
+        <style>
+            * {
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                background: #f0f2f5;
+                margin: 0;
+                padding: 20px;
+            }
+
+            .container {
+                max-width: 1400px;
+                margin: 0 auto;
+            }
+
+            .header {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                padding: 20px 30px;
+                border-radius: 10px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 20px;
+                flex-wrap: wrap;
+                gap: 15px;
+            }
+
+            .header h1 {
+                margin: 0;
+                font-size: 20px;
+            }
+
+            .header-actions {
+                display: flex;
+                gap: 10px;
+            }
+
+            .btn {
+                padding: 8px 16px;
+                border-radius: 6px;
+                border: none;
+                cursor: pointer;
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                font-size: 13px;
+                font-weight: bold;
+                transition: all 0.2s;
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+
+            .btn-primary {
+                background: #667eea;
+                color: white;
+            }
+            .btn-primary:hover {
+                background: #5a67d8;
+            }
+
+            .btn-secondary {
+                background: #e9ecef;
+                color: #333;
+            }
+            .btn-secondary:hover {
+                background: #dee2e6;
+            }
+
+            /* ============================================ */
+            /* کارت‌های خلاصه */
+            /* ============================================ */
+            .summary-cards {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+                gap: 15px;
+                margin-bottom: 20px;
+            }
+
+            .summary-card {
+                background: white;
+                border-radius: 10px;
+                padding: 18px;
+                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+                display: flex;
+                align-items: center;
+                gap: 12px;
+            }
+
+            .summary-card .icon {
+                font-size: 32px;
+            }
+
+            .summary-card .label {
+                font-size: 12px;
+                color: #666;
+                margin-bottom: 4px;
+            }
+
+            .summary-card .value {
+                font-size: 20px;
+                font-weight: bold;
+                color: #333;
+            }
+
+            /* ============================================ */
+            /* Toolbar */
+            /* ============================================ */
+            .toolbar {
+                background: white;
+                padding: 15px 20px;
+                border-radius: 10px;
+                margin-bottom: 20px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 15px;
+                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            }
+
+            .toolbar-right {
+                display: flex;
+                gap: 10px;
+                align-items: center;
+                flex-wrap: wrap;
+            }
+
+            .search-box {
+                padding: 8px 12px;
+                border: 1px solid #ddd;
+                border-radius: 6px;
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                font-size: 13px;
+                min-width: 200px;
+            }
+
+            .filter-select {
+                padding: 8px 12px;
+                border: 1px solid #ddd;
+                border-radius: 6px;
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                font-size: 13px;
+                background: white;
+            }
+
+            /* ============================================ */
+            /* جدول */
+            /* ============================================ */
+            .table-container {
+                background: white;
+                border-radius: 10px;
+                padding: 20px;
+                box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+                min-height: 300px;
+                overflow-x: auto;
+            }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 13px;
+            }
+
+            thead {
+                background: #f8f9fa;
+            }
+
+            th {
+                padding: 12px 10px;
+                text-align: right;
+                font-weight: bold;
+                color: #333;
+                border-bottom: 2px solid #e9ecef;
+                white-space: nowrap;
+            }
+
+            td {
+                padding: 10px;
+                border-bottom: 1px solid #f0f2f5;
+                color: #444;
+            }
+
+            tbody tr:hover {
+                background: #f8f9fa;
+            }
+
+            tbody tr {
+                cursor: pointer;
+            }
+
+            .badge {
+                display: inline-block;
+                padding: 3px 10px;
+                border-radius: 12px;
+                font-size: 11px;
+                font-weight: bold;
+            }
+
+            .badge-stage {
+                background: #e7f3ff;
+                color: #0066cc;
+            }
+            .badge-status-draft {
+                background: #e9ecef;
+                color: #6c757d;
+            }
+            .badge-status-pending {
+                background: #fff3cd;
+                color: #856404;
+            }
+            .badge-status-approved {
+                background: #d4edda;
+                color: #155724;
+            }
+            .badge-status-rejected {
+                background: #f8d7da;
+                color: #721c24;
+            }
+            .badge-status-completed {
+                background: #cce5ff;
+                color: #004085;
+            }
+            .badge-status-objection {
+                background: #f8d7da;
+                color: #721c24;
+            }
+            .badge-status-auto_approved {
+                background: #d4edda;
+                color: #155724;
+            }
+
+            /* ============================================ */
+            /* Empty / Loading */
+            /* ============================================ */
+            .loading,
+            .empty-state {
+                text-align: center;
+                padding: 60px 20px;
+                color: #999;
+                font-size: 14px;
+            }
+
+            .loading .spinner {
+                display: inline-block;
+                width: 30px;
+                height: 30px;
+                border: 3px solid #e9ecef;
+                border-top-color: #667eea;
+                border-radius: 50%;
+                animation: spin 0.8s linear infinite;
+                margin-bottom: 15px;
+            }
+
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+
+            /* ============================================ */
+            /* Dark Mode */
+            /* ============================================ */
+            body.dark {
+                background: #1a202c;
+                color: #e2e8f0;
+            }
+
+            body.dark .toolbar,
+            body.dark .table-container,
+            body.dark .summary-card {
+                background: #2d3748;
+                color: #e2e8f0;
+            }
+
+            body.dark thead {
+                background: #1a202c;
+            }
+            body.dark th {
+                color: #e2e8f0;
+                border-bottom-color: #4a5568;
+            }
+            body.dark td {
+                color: #cbd5e0;
+                border-bottom-color: #374151;
+            }
+            body.dark tbody tr:hover {
+                background: #374151;
+            }
+
+            body.dark .search-box,
+            body.dark .filter-select {
+                background: #1a202c;
+                border-color: #4a5568;
+                color: #e2e8f0;
+            }
+
+            body.dark .summary-card .value {
+                color: #e2e8f0;
+            }
+            body.dark .summary-card .label {
+                color: #a0aec0;
+            }
+
+            body.dark .btn-secondary {
+                background: #4a5568;
+                color: #e2e8f0;
+            }
+
+            @media (max-width: 768px) {
+                .header {
+                    padding: 15px 20px;
+                }
+                .header h1 {
+                    font-size: 17px;
+                }
+                .toolbar {
+                    padding: 12px 15px;
+                }
+            }
+        </style>
+    </head>
+    <body>
+
+        <div class="container">
+            <div class="header">
+                <h1>📥 کارتابل من</h1>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick="goHome()">🏠 داشبورد</button>
+                    <button class="btn btn-primary" onclick="loadData()">🔄 بروزرسانی</button>
+                </div>
+            </div>
+
+            <!-- کارت‌های خلاصه -->
+            <div class="summary-cards">
+                <div class="summary-card">
+                    <div class="icon">📋</div>
+                    <div>
+                        <div class="label">تعداد کل</div>
+                        <div class="value" id="summary-total">۰</div>
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <div class="icon">⏳</div>
+                    <div>
+                        <div class="label">در انتظار من</div>
+                        <div class="value" id="summary-pending">۰</div>
+                    </div>
+                </div>
+                <div class="summary-card">
+                    <div class="icon">👤</div>
+                    <div>
+                        <div class="label">نقش من</div>
+                        <div class="value" id="summary-role">—</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Toolbar -->
+            <div class="toolbar">
+                <div class="toolbar-right">
+                    <input type="text" class="search-box" id="search-input" placeholder="🔍 جستجو (عنوان، آدرس، مالک...)" oninput="filterTable()"/>
+                    <select class="filter-select" id="filter-stage" onchange="filterTable()">
+                        <option value="">همه مراحل</option>
+                        <option value="1">۱. اطلاعات ملک</option>
+                        <option value="2">۲. انتخاب کارشناس</option>
+                        <option value="3">۳. دعوت مالک</option>
+                        <option value="4">۴. توافق و صورتجلسه</option>
+                        <option value="5">۵. امضای شهردار</option>
+                        <option value="6">۶. دبیرخانه شورا</option>
+                        <option value="7">۷. رأی‌گیری شورا</option>
+                        <option value="8">۸. هیئت تطبیق</option>
+                        <option value="9">۹. تصویب شد</option>
+                        <option value="10">۱۰. در حال اجرا</option>
+                        <option value="11">۱۱. تکمیل شد</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- جدول -->
+            <div class="table-container">
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <div>در حال بارگذاری...</div>
+                </div>
+                <table id="cases-table" style="display:none;">
+                    <thead>
+                        <tr>
+                            <th style="width:50px;">#</th>
+                            <th style="width:200px;">عنوان ملک</th>
+                            <th style="width:100px;">نوع</th>
+                            <th style="width:100px;">مساحت</th>
+                            <th style="width:150px;">مرحله</th>
+                            <th style="width:120px;">وضعیت</th>
+                            <th style="width:120px;">تاریخ ایجاد</th>
+                            <th style="width:100px;">عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body"></tbody>
+                </table>
+                <div class="empty-state" id="empty-state" style="display:none;">
+                    <div style="font-size: 40px; margin-bottom: 15px;">📭</div>
+                    <div>هیچ پرونده‌ای در کارتابل شما نیست</div>
+                    <div style="margin-top: 15px;">
+                        <button class="btn btn-secondary" onclick="goHome()">بازگشت به داشبورد</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+
+        <script src="/common.js"></script>
+        <script>
+            // ============================================
+            // وضعیت
+            // ============================================
+            if (!isTokenValid()) {
+                localStorage.removeItem("token");
+                localStorage.removeItem("user");
+                window.location.href = "/login.html";
+            }
+
+            const token = localStorage.getItem("token");
+            const user = JSON.parse(localStorage.getItem("user") || "{}");
+
+            let cases = [];
+
+            const STAGE_LABELS = {
+                1: "اطلاعات ملک",
+                2: "انتخاب کارشناس",
+                3: "دعوت مالک",
+                4: "توافق و صورتجلسه",
+                5: "امضای شهردار",
+                6: "دبیرخانه شورا",
+                7: "رأی‌گیری شورا",
+                8: "هیئت تطبیق",
+                9: "تصویب شد",
+                10: "در حال اجرا",
+                11: "تکمیل شد",
+            };
+
+            const STATUS_LABELS = {
+                draft: "پیش‌نویس",
+                pending: "در انتظار",
+                approved: "تصویب‌شده",
+                rejected: "رد شده",
+                completed: "تکمیل‌شده",
+                objection: "ایراد هیئت تطبیق",
+                auto_approved: "تصویب خودکار",
+            };
+
+            const TYPE_LABELS = {
+                land: "زمین",
+                building: "ساختمان",
+                hall: "سالن",
+                highway: "بزرگراه",
+                street: "خیابان",
+                passage: "معبر",
+                sidewalk: "پیاده‌رو",
+                other: "سایر",
+            };
+
+            const ROLE_LABELS = {
+                admin: "مدیر سیستم",
+                manager: "مدیر",
+                expert: "کارشناس",
+                viewer: "بازدیدکننده",
+                property_officer: "مسئول املاک",
+                mayor: "شهردار",
+                council_secretary: "دبیر شورا",
+                council_member: "عضو شورا",
+                governor: "فرماندار",
+            };
+
+            // ============================================
+            // Toast
+            // ============================================
+            function showToast(message, type = "success") {
+                const toast = document.getElementById("toast");
+                toast.textContent = message;
+                toast.className = `toast ${type} show`;
+                setTimeout(() => toast.classList.remove("show"), 3000);
+            }
+
+            // ============================================
+            // لود دیتا
+            // ============================================
+            async function loadData() {
+                try {
+                    document.getElementById("loading").style.display = "block";
+                    document.getElementById("cases-table").style.display = "none";
+                    document.getElementById("empty-state").style.display = "none";
+
+                    const res = await fetch("/api/acquisition/inbox", {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+
+                    if (!res.ok) {
+                        const err = await res.json();
+                        throw new Error(err.error || "خطا در دریافت اطلاعات");
+                    }
+
+                    cases = await res.json();
+                    renderTable();
+                    loadSummary();
+                } catch (error) {
+                    console.error("Load error:", error);
+                    document.getElementById("loading").style.display = "none";
+                    document.getElementById("empty-state").style.display = "block";
+                    showToast("خطا در دریافت اطلاعات: " + error.message, "error");
+                }
+            }
+
+            // ============================================
+            // خلاصه
+            // ============================================
+            function loadSummary() {
+                document.getElementById("summary-total").textContent = toPersianNumbers(
+                    cases.length,
+                );
+
+                const pending = cases.filter((c) => c.current_status === "pending").length;
+                document.getElementById("summary-pending").textContent =
+                    toPersianNumbers(pending);
+
+                document.getElementById("summary-role").textContent =
+                    ROLE_LABELS[user.role] || user.role || "—";
+            }
+
+            // ============================================
+            // رندر جدول
+            // ============================================
+            function renderTable() {
+                const tbody = document.getElementById("table-body");
+                const table = document.getElementById("cases-table");
+                const empty = document.getElementById("empty-state");
+                const loading = document.getElementById("loading");
+
+                loading.style.display = "none";
+
+                if (cases.length === 0) {
+                    table.style.display = "none";
+                    empty.style.display = "block";
+                    return;
+                }
+
+                table.style.display = "table";
+                empty.style.display = "none";
+
+                tbody.innerHTML = cases
+                    .map(
+                        (c, idx) => `
+                <tr onclick="openDetail(${c.id})">
+                    <td>${toPersianNumbers(idx + 1)}</td>
+                    <td>${c.property_title || "—"}</td>
+                    <td><span class="badge badge-stage">${TYPE_LABELS[c.property_type] || c.property_type || "—"}</span></td>
+                    <td>${c.total_area ? toPersianNumbers(c.total_area) + " متر مربع" : "—"}</td>
+                    <td><span class="badge badge-stage">${STAGE_LABELS[c.current_stage] || c.current_stage}</span></td>
+                    <td><span class="badge badge-status-${c.current_status}">${STATUS_LABELS[c.current_status] || c.current_status}</span></td>
+                    <td>${c.created_at_shamsi || "—"}</td>
+                    <td onclick="event.stopPropagation();">
+                        <button class="btn-icon" onclick="openDetail(${c.id})" title="مشاهده">👁️</button>
+                    </td>
+                </tr>
+            `,
+                    )
+                    .join("");
+            }
+
+            // ============================================
+            // فیلتر
+            // ============================================
+            function filterTable() {
+                const search = document
+                    .getElementById("search-input")
+                    .value.trim()
+                    .toLowerCase();
+                const stage = document.getElementById("filter-stage").value;
+
+                const filtered = cases.filter((c) => {
+                    if (stage && String(c.current_stage) !== stage) return false;
+                    if (search) {
+                        const haystack =
+                            `${c.property_title || ""} ${c.property_address || ""} ${c.previous_owner_name || ""}`.toLowerCase();
+                        if (!haystack.includes(search)) return false;
+                    }
+                    return true;
+                });
+
+                const tbody = document.getElementById("table-body");
+                if (filtered.length === 0) {
+                    tbody.innerHTML =
+                        '<tr><td colspan="8" style="text-align:center; padding:40px; color:#999;">نتیجه‌ای یافت نشد</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = filtered
+                    .map(
+                        (c, idx) => `
+                <tr onclick="openDetail(${c.id})">
+                    <td>${toPersianNumbers(idx + 1)}</td>
+                    <td>${c.property_title || "—"}</td>
+                    <td><span class="badge badge-stage">${TYPE_LABELS[c.property_type] || c.property_type || "—"}</span></td>
+                    <td>${c.total_area ? toPersianNumbers(c.total_area) + " متر مربع" : "—"}</td>
+                    <td><span class="badge badge-stage">${STAGE_LABELS[c.current_stage] || c.current_stage}</span></td>
+                    <td><span class="badge badge-status-${c.current_status}">${STATUS_LABELS[c.current_status] || c.current_status}</span></td>
+                    <td>${c.created_at_shamsi || "—"}</td>
+                    <td onclick="event.stopPropagation();">
+                        <button class="btn-icon" onclick="openDetail(${c.id})" title="مشاهده">👁️</button>
+                    </td>
+                </tr>
+            `,
+                    )
+                    .join("");
+            }
+
+            // ============================================
+            // رفتن به جزئیات
+            // ============================================
+            function openDetail(id) {
+                window.location.href = `/acquisition-detail.html?id=${id}`;
+            }
+
+            // ============================================
+            // بازگشت به داشبورد
+            // ============================================
+            function goHome() {
+                window.location.href = "/dashboard.html";
+            }
+
+            // ============================================
+            // شروع
+            // ============================================
+            loadData();
+        </script>
+    </body>
+</html>
