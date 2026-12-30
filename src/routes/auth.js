@@ -101,7 +101,7 @@ export async function handleAuth(request, env, ctx, url) {
         mobile_masked:
           mobile.substring(0, 4) + "***" + mobile.substring(mobile.length - 3),
         message: "کد تایید به موبایل شما ارسال شد",
-        mock_otp: otpCode, // ⚠️ فقط در حالت mock
+        mock_otp: otpCode,
         full_name: user.full_name,
       });
     } catch (error) {
@@ -278,5 +278,5 @@ export async function handleAuth(request, env, ctx, url) {
     });
   }
 
-  return null; // ادامه به route بعدی
+  return null;
 }

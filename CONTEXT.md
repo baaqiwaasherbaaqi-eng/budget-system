@@ -751,6 +751,64 @@ src/
 
 ---
 
+markdown
+
+### 🔧 رفع باگ‌ها و تغییرات (1405/10/10)
+
+#### ۱. `auth.js` + `routes/auth.js` — جداسازی
+- **`src/auth.js`**: `hashPassword`, `verifyPassword`, `generateToken`, `verifyToken` (helpers)
+  - توکن ۲ بخشی: `encodedPayload.signature`
+  - `verifyToken`: `token.split('.')` → `[encodedPayload, signature]`
+- **`src/routes/auth.js`**: `handleAuth` (route handler — login + OTP)
+  - **⚠️ مهم:** `src/routes/auth.js` اشتباهاً با `src/auth.js` جایگزین شده بود — رفع شد.
+
+#### ۲. `inbox` — `admin` همه‌چیز
+- `src/routes/acquisition.js` → `inbox`:
+  ```js
+  const isAdmin = auth.userData.role === "admin";
+  if (isAdmin) {
+    query = "SELECT * FROM acquisition_cases ORDER BY id DESC";
+    params = [];
+  } else {
+    query = "SELECT * FROM acquisition_cases WHERE current_assignee_user_id = ? OR current_assignee_role = ? ORDER BY id DESC";
+    params = [auth.userData.userId, auth.userData.role];
+  }
+
+۳. base-info.html — «سامانه املاک» با children
+
+    allSections → «سامانه املاک» → children (۴ زیرمنو)
+
+    renderSections → openCardMenu (مثل dashboard.html)
+
+    CSS: .info-card.has-children, .card-menu
+
+۴. acquisition-detail.html — رفع مدال
+
+    CSS .modal-overlay.open { display: flex; } + .modal { ... } اضافه شد
+
+    مدال «انتخاب کارشناس» درست باز می‌شه
+
+۵. acquisition-detail.html — تاریخ‌ها
+
+    toPersianNumbers روی created_at_shamsi, signed_at_shamsi, voted_at_shamsi
+
+    details توی Timeline — ترجمه کلیدها (property_title → عنوان ملک, ...)
+
+۶. acquisition.js — expert_id (Migration 070)
+
+    POST /api/acquisition/:id/expert — انتخاب کارشناس
+
+    expert_id توی acquisition_cases
+
+۷. date.js — addDaysToShamsi (واقعی)
+
+    src/date.js — addDaysToShamsi(shamsiDate, days) (پیاده‌سازی کامل)
+
+    src/services/workflow.service.js — حذف placeholder
+
+    src/routes/acquisition.js — import { toShamsi, addDaysToShamsi } from "../date.js"
+
+
 ## ✅ خلاصه
 
 **`context.md` کامل و به‌روز شد:**

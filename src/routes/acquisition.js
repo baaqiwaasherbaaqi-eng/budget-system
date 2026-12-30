@@ -401,14 +401,23 @@ export async function handleAcquisition(request, env, ctx, url) {
       const auth = await requireAuth(request, env);
       if (!auth.ok) return auth.response;
 
-      const items = await env.DB.prepare(
-        `SELECT * FROM acquisition_cases 
-         WHERE current_assignee_user_id = ? 
-            OR current_assignee_role = ?
-         ORDER BY id DESC`
-      )
-        .bind(auth.userData.userId, auth.userData.role)
-        .all();
+      // ✅ admin همه‌چیز رو می‌بینه
+      const isAdmin = auth.userData.role === "admin";
+
+      let query, params;
+
+      if (isAdmin) {
+        query = "SELECT * FROM acquisition_cases ORDER BY id DESC";
+        params = [];
+      } else {
+        query = `SELECT * FROM acquisition_cases 
+                 WHERE current_assignee_user_id = ? 
+                    OR current_assignee_role = ?
+                 ORDER BY id DESC`;
+        params = [auth.userData.userId, auth.userData.role];
+      }
+
+      const items = await env.DB.prepare(query).bind(...params).all();
 
       return jsonOk(items.results);
     } catch (error) {
