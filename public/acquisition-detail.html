@@ -17,79 +17,75 @@
                 box-sizing: border-box;
             }
             .modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.5);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    z-index: 10001;
-    padding: 20px;
-}
+                position: fixed;
+                inset: 0;
+                background: rgba(0, 0, 0, 0.5);
+                display: none;
+                align-items: center;
+                justify-content: center;
+                z-index: 10001;
+                padding: 20px;
+            }
 
-/* ============================================ */
-/* Modal */
-/* ============================================ */
-.modal-overlay {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.5);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    z-index: 10001;
-    padding: 20px;
-}
+            .modal-overlay.open {
+                display: flex;
+            }
 
-.modal-overlay.open { display: flex; }
+            .modal {
+                background: white;
+                border-radius: 12px;
+                padding: 25px;
+                max-width: 700px;
+                width: 100%;
+                max-height: 90vh;
+                overflow-y: auto;
+                box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+                animation: slideUp 0.2s;
+            }
 
-.modal {
-    background: white;
-    border-radius: 12px;
-    padding: 25px;
-    max-width: 700px;
-    width: 100%;
-    max-height: 90vh;
-    overflow-y: auto;
-    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
-    animation: slideUp 0.2s;
-}
+            @keyframes slideUp {
+                from {
+                    transform: translateY(20px);
+                    opacity: 0;
+                }
+                to {
+                    transform: translateY(0);
+                    opacity: 1;
+                }
+            }
 
-@keyframes slideUp {
-    from { transform: translateY(20px); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
-}
+            .modal h3 {
+                margin: 0 0 20px 0;
+                font-size: 17px;
+                color: #333;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
 
-.modal h3 {
-    margin: 0 0 20px 0;
-    font-size: 17px;
-    color: #333;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
+            .modal-actions {
+                display: flex;
+                gap: 10px;
+                justify-content: flex-end;
+                margin-top: 20px;
+                padding-top: 15px;
+                border-top: 1px solid #e9ecef;
+            }
 
-.modal-actions {
-    display: flex;
-    gap: 10px;
-    justify-content: flex-end;
-    margin-top: 20px;
-    padding-top: 15px;
-    border-top: 1px solid #e9ecef;
-}
+            .btn-cancel {
+                padding: 10px 20px;
+                border-radius: 6px;
+                border: none;
+                cursor: pointer;
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+                font-size: 13px;
+                background: #e9ecef;
+                color: #333;
+            }
 
-.btn-cancel {
-    padding: 10px 20px;
-    border-radius: 6px;
-    border: none;
-    cursor: pointer;
-    font-family: 'Vazirmatn', Tahoma, sans-serif;
-    font-size: 13px;
-    background: #e9ecef;
-    color: #333;
-}
-
-.btn-cancel:hover { background: #dee2e6; }
+            .btn-cancel:hover {
+                background: #dee2e6;
+            }
 
             body {
                 font-family: "Vazirmatn", Tahoma, sans-serif;
@@ -428,17 +424,17 @@
                 color: #999;
             }
 
-           .timeline-details {
-    font-size: 12px;
-    color: #666;
-    background: white;
-    padding: 6px 10px;
-    border-radius: 4px;
-    margin-top: 6px;
-    direction: rtl;
-    text-align: right;
-    font-family: 'Vazirmatn', Tahoma, sans-serif;
-}
+            .timeline-details {
+                font-size: 12px;
+                color: #666;
+                background: white;
+                padding: 6px 10px;
+                border-radius: 4px;
+                margin-top: 6px;
+                direction: rtl;
+                text-align: right;
+                font-family: "Vazirmatn", Tahoma, sans-serif;
+            }
 
             .timeline-actor {
                 font-size: 11px;
@@ -621,13 +617,22 @@
         <!-- Toast -->
         <div class="toast" id="toast"></div>
 
-        <script src="/common.js"></script>
+        <!-- اسکریپت‌های جدا شده (مراحل ۲ و ۳ و پیامک‌ها) -->
+        <script src="/acquisition-detail-expert.js"></script>
+        <script src="/acquisition-detail-invite.js"></script>
+        <script src="/acquisition-detail-sms.js"></script>
+
+        <!-- اسکریپت‌های موجود مراحل ۴ تا ۱۱ -->
         <script src="/acquisition-detail-negotiation.js"></script>
         <script src="/acquisition-detail-mayor.js"></script>
         <script src="/acquisition-detail-council.js"></script>
         <script src="/acquisition-detail-council-vote.js"></script>
         <script src="/acquisition-detail-governor.js"></script>
         <script src="/acquisition-detail-auto-approve.js"></script>
+        <script src="/acquisition-detail-execution.js"></script>
+
+        <script src="/common.js"></script>
+
         <script>
             // ============================================
             // وضعیت
@@ -702,25 +707,26 @@
                 governor: "فرماندار",
             };
 
-           const ACTION_LABELS = {
-    created: "ایجاد پرونده",
-    expert_assigned: "انتخاب کارشناس",
-    expert_selected: "انتخاب کارشناس",
-    owner_invited: "دعوت مالک",
-    negotiated: "توافق و صورتجلسه",
-    negotiation_done: "توافق نهایی",
-    sent_to_mayor: "ارسال به شهردار",
-    mayor_approved: "امضای شهردار",
-    council_voting: "رأی‌گیری شورا",
-    governor_pending: "ارسال به هیئت تطبیق",
-    governor_approved: "امضای فرماندار",
-    objection: "ایراد هیئت تطبیق",
-    objection_resolved: "رفع مغایرت",
-    execution_started: "شروع اجرا",
-    execution_done: "اجرای مصوبه",
-    completed: "تکمیل پرونده",
-    advanced: "انتقال به مرحله بعد",
-};
+            const ACTION_LABELS = {
+                created: "ایجاد پرونده",
+                expert_assigned: "انتخاب کارشناس",
+                expert_selected: "انتخاب کارشناس",
+                owner_invited: "دعوت مالک",
+                negotiated: "توافق و صورتجلسه",
+                negotiation_done: "توافق نهایی",
+                sent_to_mayor: "ارسال به شهردار",
+                mayor_approved: "امضای شهردار",
+                council_voting: "رأی‌گیری شورا",
+                governor_pending: "ارسال به هیئت تطبیق",
+                governor_approved: "امضای فرماندار",
+                objection: "ایراد هیئت تطبیق",
+                objection_resolved: "رفع مغایرت",
+                execution_started: "شروع اجرا",
+                execution_done: "اجرای مصوبه",
+                completed: "تکمیل پرونده",
+                advanced: "انتقال به مرحله بعد",
+            };
+
             // ============================================
             // Toast
             // ============================================
@@ -752,21 +758,23 @@
                     votesData = data.votes || [];
 
                     renderPage();
-                renderSmsList();
-// لود نام کارشناس اگه انتخاب شده
-                if (caseData.expert_id) {
-                    try {
-                        const expertRes = await fetch(`/api/official-experts/${caseData.expert_id}`, {
-                            headers: { 'Authorization': `Bearer ${token}` }
-                        });
-                        if (expertRes.ok) {
-                            const expert = await expertRes.json();
-                            const el = document.getElementById('selected-expert-name');
-                            if (el) el.textContent = expert.full_name || '—';
-                        }
-                    } catch (e) {}
-                }
 
+                    // لود نام کارشناس اگه انتخاب شده
+                    if (caseData.expert_id) {
+                        try {
+                            const expertRes = await fetch(
+                                `/api/official-experts/${caseData.expert_id}`,
+                                {
+                                    headers: { Authorization: `Bearer ${token}` },
+                                },
+                            );
+                            if (expertRes.ok) {
+                                const expert = await expertRes.json();
+                                const el = document.getElementById("selected-expert-name");
+                                if (el) el.textContent = expert.full_name || "—";
+                            }
+                        } catch (e) {}
+                    }
                 } catch (error) {
                     console.error("Load error:", error);
                     document.getElementById("content").innerHTML = `
@@ -812,7 +820,9 @@
                             <div class="value">${ROLE_LABELS[c.current_assignee_role] || c.current_assignee_role || "—"}</div>
                         </div>
                     </div>
-                    ${c.expert_id ? `
+                    ${
+                                    c.expert_id
+                                        ? `
                     <div class="summary-card">
                         <div class="icon">⚖️</div>
                         <div>
@@ -820,13 +830,15 @@
                             <div class="value" id="selected-expert-name">در حال بارگذاری...</div>
                         </div>
                     </div>
-                    ` : ''}
+                    `
+                                        : ""
+                                }
 
                     <div class="summary-card">
                         <div class="icon">📅</div>
                         <div>
                             <div class="label">تاریخ ایجاد</div>
-                            <div class="value">${c.created_at_shamsi ? toPersianNumbers(c.created_at_shamsi) : '—'}</div>
+                            <div class="value">${c.created_at_shamsi ? toPersianNumbers(c.created_at_shamsi) : "—"}</div>
                         </div>
                     </div>
                 </div>
@@ -967,7 +979,7 @@
                     </div>
                 </div>
 
-                              <!-- یادداشت -->
+                <!-- یادداشت -->
                 ${
                                 c.notes
                                     ? `
@@ -1018,7 +1030,7 @@
 
                 renderStepper();
                 renderTimeline();
-                                renderSmsList();
+                renderSmsList();
                 if (signaturesData.length > 0) renderSignatures();
                 if (votesData.length > 0) renderVotes();
             }
@@ -1071,48 +1083,61 @@
                     <div class="timeline-content">
                         <div class="timeline-header">
                             <span class="timeline-action">${ACTION_LABELS[w.action] || w.action}</span>
-                            <span class="timeline-date">${w.created_at_shamsi ? toPersianNumbers(w.created_at_shamsi) : '—'}</span>
+                            <span class="timeline-date">${w.created_at_shamsi ? toPersianNumbers(w.created_at_shamsi) : "—"}</span>
                         </div>
                         <div class="timeline-actor">
                             👤 ${w.actor_name || "—"} (${w.actor_role || "—"})
                         </div>
-                       ${w.details && w.details !== '{}' ? (() => {
-    try {
-        const d = JSON.parse(w.details);
-      const LABELS = {
-    property_title: "عنوان ملک",
-    expert_id: "کد کارشناس",
-    expert_name: "نام کارشناس",
-    license_number: "شماره پروانه",
-    sms_sent: "پیامک ارسال شد",
-    sms_id: "کد پیامک",
-    mobile: "موبایل",
-    meeting_date_shamsi: "تاریخ جلسه",
-    meeting_time: "ساعت جلسه",
-    meeting_location: "مکان جلسه",
-    agreed_price: "قیمت توافقی",
-    expert_price: "قیمت کارشناس",
-    price_difference: "تفاوت قیمت",
-    final_price: "قیمت نهایی",
-    mayor_approved: "امضای شهردار",
-    council_voting: "رأی‌گیری شورا",
-    governor_pending: "ارسال به هیئت تطبیق",
-    reason: "دلیل",
-    comment: "توضیح",
-    // ... هر کلید دیگه
-};
+                       ${
+                                       w.details && w.details !== "{}"
+                                           ? (() => {
+                                                 try {
+                                                     const d = JSON.parse(w.details);
+                                                     const LABELS = {
+                                                         property_title: "عنوان ملک",
+                                                         expert_id: "کد کارشناس",
+                                                         expert_name: "نام کارشناس",
+                                                         license_number: "شماره پروانه",
+                                                         sms_sent: "پیامک ارسال شد",
+                                                         sms_id: "کد پیامک",
+                                                         mobile: "موبایل",
+                                                         meeting_date_shamsi: "تاریخ جلسه",
+                                                         meeting_time: "ساعت جلسه",
+                                                         meeting_location: "مکان جلسه",
+                                                         agreed_price: "قیمت توافقی",
+                                                         expert_price: "قیمت کارشناس",
+                                                         price_difference: "تفاوت قیمت",
+                                                         final_price: "قیمت نهایی",
+                                                         mayor_approved: "امضای شهردار",
+                                                         council_voting: "رأی‌گیری شورا",
+                                                         governor_pending:
+                                                             "ارسال به هیئت تطبیق",
+                                                         reason: "دلیل",
+                                                         comment: "توضیح",
+                                                     };
 
-
-      const items = Object.entries(d).map(([k, v]) => {
-    const label = LABELS[k] || k;
-    const value = typeof v === 'boolean' ? (v ? '✅ بله' : '❌ خیر') : (v === null || v === undefined ? '—' : v);
-    return `<div><b>${label}:</b> ${value}</div>`;
-}).join('');
-        return `<div class="timeline-details">${items}</div>`;
-    } catch (e) {
-        return `<div class="timeline-details">${w.details}</div>`;
-    }
-})() : ''}
+                                                     const items = Object.entries(d)
+                                                         .map(([k, v]) => {
+                                                             const label = LABELS[k] || k;
+                                                             const value =
+                                                                 typeof v === "boolean"
+                                                                     ? v
+                                                                         ? "✅ بله"
+                                                                         : "❌ خیر"
+                                                                     : v === null ||
+                                                                         v === undefined
+                                                                       ? "—"
+                                                                       : v;
+                                                             return `<div><b>${label}:</b> ${value}</div>`;
+                                                         })
+                                                         .join("");
+                                                     return `<div class="timeline-details">${items}</div>`;
+                                                 } catch (e) {
+                                                     return `<div class="timeline-details">${w.details}</div>`;
+                                                 }
+                                             })()
+                                           : ""
+                                   }
                     </div>
                 </div>
             `,
@@ -1136,7 +1161,7 @@
                         <div style="font-size:11px; color:#666;">${s.signer_type || "—"}</div>
                     </div>
                     <div style="text-align:left;">
-                        <div style="font-size:11px; color:#666;">${s.signed_at_shamsi ? toPersianNumbers(s.signed_at_shamsi) : '—'}</div>
+                        <div style="font-size:11px; color:#666;">${s.signed_at_shamsi ? toPersianNumbers(s.signed_at_shamsi) : "—"}</div>
                         <span class="badge ${s.is_approved ? "badge-status-approved" : "badge-status-rejected"}">
                             ${s.is_approved ? "✅ امضا" : "❌ رد"}
                         </span>
@@ -1163,7 +1188,7 @@
                         <div style="font-size:11px; color:#666;">${v.comment || ""}</div>
                     </div>
                     <div style="text-align:left;">
-                        <div style="font-size:11px; color:#666;">${v.voted_at_shamsi ? toPersianNumbers(v.voted_at_shamsi) : '—'}</div>
+                        <div style="font-size:11px; color:#666;">${v.voted_at_shamsi ? toPersianNumbers(v.voted_at_shamsi) : "—"}</div>
                         <span class="badge ${v.vote === "approve" ? "badge-status-approved" : v.vote === "reject" ? "badge-status-rejected" : "badge-status-draft"}">
                             ${v.vote === "approve" ? "✅ موافق" : v.vote === "reject" ? "❌ مخالف" : "⏸️ ممتنع"}
                         </span>
@@ -1177,79 +1202,97 @@
             // ============================================
             // دکمه‌های عملیات
             // ============================================
-                   function renderActionButtons(c) {
-            if (c.current_stage >= 11) {
-                return '<span style="color:#28a745; font-weight:bold;">✅ پرونده تکمیل شده</span>';
-            }
-
-            if (c.current_status === 'rejected') {
-                return '<span style="color:#dc3545; font-weight:bold;">❌ پرونده رد شده</span>';
-            }
-
-                 let buttons = '';
-
-            // مرحله ۲: انتخاب کارشناس
-            if (c.current_stage === 2) {
-                buttons += `<button class="btn btn-warning" onclick="openExpertModal()" style="background:#17a2b8;">⚖️ انتخاب کارشناس</button>`;
-            }
-
-            // مرحله ۳: دعوت مالک
-            if (c.current_stage === 3) {
-                buttons += `<button class="btn btn-warning" onclick="openInviteModal()" style="background:#17a2b8;">📱 دعوت مالک</button>`;
-            }
-
-                        // مرحله ۴: توافق و صورتجلسه
-            if (c.current_stage === 4) {
-                buttons += `<button class="btn btn-warning" onclick="openNegotiationModal()" style="background:#17a2b8;">📝 ثبت توافق</button>`;
-            }
-
-                        // مرحله ۵: امضای شهردار
-            if (c.current_stage === 5) {
-                // اگه شهردار یا admin هست → دکمه‌ی امضا
-                const user = JSON.parse(localStorage.getItem("user") || "{}");
-                const isMayor = ["admin", "mayor"].includes(user.role);
-
-                if (isMayor) {
-                    buttons += `<button class="btn btn-success" onclick="mayorApprove()">✍️ امضای شهردار</button>`;
-                } else {
-                    buttons += `<button class="btn btn-warning" onclick="sendToMayor()" style="background:#17a2b8;">📤 ارسال به شهردار</button>`;
-                }
-            }
-
-                        // مرحله ۶: دبیرخانه شورا
-            if (c.current_stage === 6) {
-                buttons += `<button class="btn btn-success" onclick="sendToCouncil()">📨 ارسال به اعضای شورا</button>`;
-            }
-
-                        // مرحله ۷: رأی‌گیری شورا
-            if (c.current_stage === 7) {
-                buttons += `<button class="btn btn-success" onclick="openCouncilVoteModal()">🗳️ رأی‌گیری شورا</button>`;
-            }
-
-                        // مرحله ۸: هیئت تطبیق
-            if (c.current_stage === 8) {
-                const user = JSON.parse(localStorage.getItem("user") || "{}");
-                const isGovernor = ["admin", "governor"].includes(user.role);
-
-                if (isGovernor) {
-                    buttons += `<button class="btn btn-success" onclick="governorApprove()">✍️ امضای فرماندار</button>`;
-                    buttons += `<button class="btn btn-danger" onclick="governorObjection()" style="background:#dc3545;">⚠️ ایراد</button>`;
-                } else {
-                    buttons += `<span style="color:#856404; background:#fff3cd; padding:8px 15px; border-radius:6px; font-size:13px;">⏳ در انتظار بررسی هیئت تطبیق</span>`;
+            function renderActionButtons(c) {
+                if (c.current_stage >= 11) {
+                    return '<span style="color:#28a745; font-weight:bold;">✅ پرونده تکمیل شده</span>';
                 }
 
-                // نمایش مهلت
-                if (c.deadline_shamsi) {
-                    buttons += `<span style="color:#0c5460; background:#e7f3ff; padding:8px 15px; border-radius:6px; font-size:13px;">⏰ مهلت: ${toPersianNumbers(c.deadline_shamsi)}</span>`;
+                if (c.current_status === "rejected") {
+                    return '<span style="color:#dc3545; font-weight:bold;">❌ پرونده رد شده</span>';
                 }
+
+                let buttons = "";
+
+                // مرحله ۲: انتخاب کارشناس
+                if (c.current_stage === 2) {
+                    buttons += `<button class="btn btn-warning" onclick="openExpertModal()" style="background:#17a2b8;">⚖️ انتخاب کارشناس</button>`;
+                }
+
+                // مرحله ۳: دعوت مالک
+                if (c.current_stage === 3) {
+                    buttons += `<button class="btn btn-warning" onclick="openInviteModal()" style="background:#17a2b8;">📱 دعوت مالک</button>`;
+                }
+
+                // مرحله ۴: توافق و صورتجلسه
+                if (c.current_stage === 4) {
+                    buttons += `<button class="btn btn-warning" onclick="openNegotiationModal()" style="background:#17a2b8;">📝 ثبت توافق</button>`;
+                }
+
+                // مرحله ۵: امضای شهردار
+                if (c.current_stage === 5) {
+                    const user = JSON.parse(localStorage.getItem("user") || "{}");
+                    const isMayor = ["admin", "mayor"].includes(user.role);
+
+                    if (isMayor) {
+                        buttons += `<button class="btn btn-success" onclick="mayorApprove()">✍️ امضای شهردار</button>`;
+                    } else {
+                        buttons += `<button class="btn btn-warning" onclick="sendToMayor()" style="background:#17a2b8;">📤 ارسال به شهردار</button>`;
+                    }
+                }
+
+                // مرحله ۶: دبیرخانه شورا
+                if (c.current_stage === 6) {
+                    buttons += `<button class="btn btn-success" onclick="sendToCouncil()">📨 ارسال به اعضای شورا</button>`;
+                }
+
+                // مرحله ۷: رأی‌گیری شورا
+                if (c.current_stage === 7) {
+                    buttons += `<button class="btn btn-success" onclick="openCouncilVoteModal()">🗳️ رأی‌گیری شورا</button>`;
+                }
+
+                // مرحله ۸: هیئت تطبیق
+                if (c.current_stage === 8) {
+                    const user = JSON.parse(localStorage.getItem("user") || "{}");
+                    const isGovernor = ["admin", "governor"].includes(user.role);
+
+                    if (isGovernor) {
+                        buttons += `<button class="btn btn-success" onclick="governorApprove()">✍️ امضای فرماندار</button>`;
+                        buttons += `<button class="btn btn-danger" onclick="governorObjection()" style="background:#dc3545;">⚠️ ایراد</button>`;
+                    } else {
+                        buttons += `<span style="color:#856404; background:#fff3cd; padding:8px 15px; border-radius:6px; font-size:13px;">⏳ در انتظار بررسی هیئت تطبیق</span>`;
+                    }
+
+                    if (c.deadline_shamsi) {
+                        buttons += `<span style="color:#0c5460; background:#e7f3ff; padding:8px 15px; border-radius:6px; font-size:13px;">⏰ مهلت: ${toPersianNumbers(c.deadline_shamsi)}</span>`;
+                    }
+                }
+
+                // مرحله ۹: تصویب شد → دکمه‌ی شروع اجرا
+                if (c.current_stage === 9) {
+                    if (["approved", "auto_approved"].includes(c.current_status)) {
+                        buttons += `<button class="btn btn-success" onclick="openExecutionModal()">🏗️ شروع اجرا</button>`;
+                    }
+                }
+
+                // مرحله ۱۰: در حال اجرا → دکمه‌ی تکمیل
+                if (c.current_stage === 10) {
+                    buttons += `<button class="btn btn-success" onclick="completeCase()">✅ تکمیل پرونده</button>`;
+                }
+
+                // مرحله ۱۱: تکمیل شد → فقط نمایش
+                if (c.current_stage === 11) {
+                    buttons += `<span style="color:#28a745; background:#d4edda; padding:10px 20px; border-radius:6px; font-weight:bold;">✅ پرونده تکمیل شد</span>`;
+                }
+
+                // دکمه‌ی انتقال به مرحله بعد (فقط مراحل ۱-۸)
+                if (c.current_stage >= 1 && c.current_stage <= 8) {
+                    const nextStageInfo = STAGE_LABELS[c.current_stage + 1];
+                    buttons += `<button class="btn btn-success" onclick="advanceStage()" id="btn-advance">➡️ انتقال به مرحله بعد (${nextStageInfo || "?"})</button>`;
+                }
+
+                return buttons;
             }
 
-            // دکمه‌ی انتقال به مرحله بعد
-            const nextStageInfo = STAGE_LABELS[c.current_stage + 1];
-            buttons += `<button class="btn btn-success" onclick="advanceStage()" id="btn-advance">➡️ انتقال به مرحله بعد (${nextStageInfo || '?'})</button>`;
-
-            return buttons;
-        }
             // ============================================
             // انتقال به مرحله بعد
             // ============================================
@@ -1293,229 +1336,6 @@
             function openEditModal() {
                 window.location.href = `/acquisition.html?edit=${caseId}`;
             }
-
-                    // ============================================
-        // مدال انتخاب کارشناس
-        // ============================================
-        let allExperts = [];
-        let selectedExpertId = null;
-
-        async function openExpertModal() {
-            selectedExpertId = null;
-            document.getElementById('expert-modal').classList.add('open');
-            document.getElementById('experts-list').innerHTML = '<div style="text-align:center; padding:20px; color:#999;">در حال بارگذاری...</div>';
-
-            try {
-                const res = await fetch('/api/official-experts', {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-
-                if (!res.ok) throw new Error('خطا در دریافت کارشناسان');
-
-                allExperts = await res.json();
-                renderExpertsList(allExperts);
-
-            } catch (error) {
-                console.error('Experts load error:', error);
-                document.getElementById('experts-list').innerHTML = `<div style="text-align:center; padding:20px; color:#dc3545;">خطا: ${error.message}</div>`;
-            }
-        }
-
-        function filterExperts() {
-            const q = document.getElementById('expert-search').value.trim().toLowerCase();
-            if (!q) {
-                renderExpertsList(allExperts);
-                return;
-            }
-            const filtered = allExperts.filter(e => {
-                const haystack = `${e.full_name || ''} ${e.national_id || ''} ${e.license_number || ''} ${e.specialty || ''}`.toLowerCase();
-                return haystack.includes(q);
-            });
-            renderExpertsList(filtered);
-        }
-
-        function renderExpertsList(experts) {
-            const container = document.getElementById('experts-list');
-
-            if (experts.length === 0) {
-                container.innerHTML = '<div style="text-align:center; padding:20px; color:#999;">کارشناسی یافت نشد</div>';
-                return;
-            }
-
-            container.innerHTML = experts.map(e => `
-                <div class="expert-item" onclick="selectExpert(${e.id})" style="padding:12px; border:2px solid #e9ecef; border-radius:8px; margin-bottom:8px; cursor:pointer; transition:all 0.2s;" onmouseover="this.style.borderColor='#667eea'; this.style.background='#f8f9fa';" onmouseout="this.style.borderColor='#e9ecef'; this.style.background='white';">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <div>
-                            <div style="font-weight:bold; font-size:14px; color:#333;">${e.full_name || '—'}</div>
-                            <div style="font-size:12px; color:#666; margin-top:4px;">
-                                ${e.specialty ? `🔹 ${e.specialty}` : ''}
-                                ${e.license_number ? ` | 📜 ${e.license_number}` : ''}
-                                ${e.national_id ? ` | 🆔 ${e.national_id}` : ''}
-                            </div>
-                            <div style="font-size:11px; color:#999; margin-top:4px;">
-                                ${e.mobile ? `📱 ${e.mobile}` : ''} ${e.phone ? `| ☎️ ${e.phone}` : ''}
-                            </div>
-                        </div>
-                        <div>
-                            ${e.is_active ? '<span style="background:#d4edda; color:#155724; padding:3px 10px; border-radius:12px; font-size:11px; font-weight:bold;">✅ فعال</span>' : '<span style="background:#f8d7da; color:#721c24; padding:3px 10px; border-radius:12px; font-size:11px; font-weight:bold;">❌ غیرفعال</span>'}
-                        </div>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        async function selectExpert(expertId) {
-            if (!confirm('آیا این کارشناس انتخاب شود؟')) return;
-
-            try {
-                const res = await fetch(`/api/acquisition/${caseId}/expert`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}`
-                    },
-                    body: JSON.stringify({ expert_id: expertId })
-                });
-
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.error || 'خطا');
-
-                showToast(`کارشناس «${data.expert_name}» انتخاب شد`);
-                closeExpertModal();
-                await loadData();
-
-            } catch (error) {
-                showToast(error.message, 'error');
-            }
-        }
-
-        function closeExpertModal() {
-            document.getElementById('expert-modal').classList.remove('open');
-        }
-
-        document.getElementById('expert-modal')?.addEventListener('click', (e) => {
-            if (e.target.id === 'expert-modal') closeExpertModal();
-        });
-
-
-                // ============================================
-        // مدال دعوت مالک
-        // ============================================
-        function openInviteModal() {
-            // پر کردن شماره موبایل از پرونده
-            const mobile = caseData?.previous_owner_phone || '';
-            document.getElementById('invite-mobile').value = mobile;
-            document.getElementById('invite-date').value = '';
-            document.getElementById('invite-time').value = '';
-            document.getElementById('invite-location').value = '';
-            document.getElementById('invite-message').value = '';
-            document.getElementById('invite-modal').classList.add('open');
-        }
-
-        function closeInviteModal() {
-            document.getElementById('invite-modal').classList.remove('open');
-        }
-
-        async function sendInvitation() {
-            const mobile = document.getElementById('invite-mobile').value.trim();
-            const meeting_date_shamsi = document.getElementById('invite-date').value.trim();
-            const meeting_time = document.getElementById('invite-time').value.trim();
-            const meeting_location = document.getElementById('invite-location').value.trim();
-            const message = document.getElementById('invite-message').value.trim();
-
-            if (!mobile) {
-                showToast('شماره موبایل مالک الزامی است', 'error');
-                return;
-            }
-            if (!meeting_date_shamsi) {
-                showToast('تاریخ جلسه الزامی است', 'error');
-                return;
-            }
-
-            const btn = document.getElementById('btn-invite-save');
-            btn.disabled = true;
-            btn.textContent = 'در حال ارسال...';
-
-            try {
-                const res = await fetch(`/api/acquisition/${caseId}/invite-owner`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${token}`
-                    },
-                    body: JSON.stringify({
-                        mobile,
-                        meeting_date_shamsi,
-                        meeting_time,
-                        meeting_location,
-                        message,
-                    })
-                });
-
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.error || 'خطا');
-
-                showToast('دعوت‌نامه ارسال شد (Mock SMS)');
-                closeInviteModal();
-                await loadData();
-
-            } catch (error) {
-                showToast(error.message, 'error');
-            } finally {
-                btn.disabled = false;
-                btn.textContent = '📱 ارسال دعوت';
-            }
-        }
-
-        document.getElementById('invite-modal')?.addEventListener('click', (e) => {
-            if (e.target.id === 'invite-modal') closeInviteModal();
-        });
-
-
-
-                // ============================================
-        // لیست پیامک‌ها
-        // ============================================
-        async function renderSmsList() {
-            const container = document.getElementById('sms-list');
-            if (!container) return;
-
-            try {
-                const res = await fetch(`/api/sms-log?case_id=${caseId}`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-
-                if (!res.ok) {
-                    container.innerHTML = '<div style="text-align:center; padding:20px; color:#999;">خطا در دریافت پیامک‌ها</div>';
-                    return;
-                }
-
-                const smsList = await res.json();
-
-                if (smsList.length === 0) {
-                    container.innerHTML = '<div style="text-align:center; padding:20px; color:#999;">هنوز پیامکی ارسال نشده</div>';
-                    return;
-                }
-
-                container.innerHTML = smsList.map(s => `
-                    <div style="padding:12px; border:1px solid #e9ecef; border-radius:8px; margin-bottom:8px; background:#f8f9fa;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                            <div style="font-weight:bold; font-size:13px; color:#333;">📱 ${s.mobile || '—'}</div>
-                            <div style="font-size:11px; color:#999;">${s.sent_at_shamsi ? toPersianNumbers(s.sent_at_shamsi) : '—'}</div>
-                        </div>
-                        <div style="font-size:12px; color:#555; line-height:1.6;">${s.message || '—'}</div>
-                        <div style="margin-top:6px;">
-                            <span style="background:#d4edda; color:#155724; padding:2px 8px; border-radius:10px; font-size:10px; font-weight:bold;">${s.status || 'sent'}</span>
-                            <span style="background:#e7f3ff; color:#0066cc; padding:2px 8px; border-radius:10px; font-size:10px; font-weight:bold;">${s.template_key || 'sms'}</span>
-                        </div>
-                    </div>
-                `).join('');
-
-            } catch (error) {
-                console.error('SMS list error:', error);
-                container.innerHTML = '<div style="text-align:center; padding:20px; color:#dc3545;">خطا در دریافت پیامک‌ها</div>';
-            }
-        }
 
             // ============================================
             // شروع
@@ -1660,6 +1480,87 @@
             </div>
         </div>
 
+        <!-- Modal: اجرای مصوبه -->
+        <div class="modal-overlay" id="execution-modal">
+            <div class="modal" style="max-width: 800px;">
+                <h3>🏗️ اجرای مصوبه تملک</h3>
+
+                <div style="background:#e7f3ff; border-right:4px solid #17a2b8; padding:12px 15px; border-radius:6px; margin-bottom:15px; font-size:13px; color:#0c5460;">
+                    💡 چک‌لیست اجرا را تکمیل کنید:
+                </div>
+
+                <!-- صورتجلسه تحویل ملک -->
+                <div class="section-title" style="font-size:13px; margin:15px 0 10px 0;">📋 صورتجلسه تحویل ملک</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:15px;">
+                    <div class="form-group">
+                        <label>تاریخ صورتجلسه (شمسی) <span style="color:#e74c3c;">*</span></label>
+                        <input type="text" id="exec-handover-date" placeholder="۱۴۰۵/۱۰/۱۵" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif;" dir="ltr"/>
+                    </div>
+                    <div class="form-group">
+                        <label>شماره صورتجلسه</label>
+                        <input type="text" id="exec-handover-no" placeholder="مثلاً ۱۲۳" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif;" dir="ltr"/>
+                    </div>
+                </div>
+
+                <!-- ارجاع به دفترخانه -->
+                <div class="section-title" style="font-size:13px; margin:15px 0 10px 0;">🏠 ارجاع به دفترخانه (اقرارنامه ترک دعوی)</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:15px; margin-bottom:15px;">
+                    <div class="form-group">
+                        <label>تاریخ ارجاع</label>
+                        <input type="text" id="exec-notary-date" placeholder="۱۴۰۵/۱۰/۱۵" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif;" dir="ltr"/>
+                    </div>
+                    <div class="form-group">
+                        <label>نام دفترخانه</label>
+                        <input type="text" id="exec-notary-name" placeholder="دفترخانه شماره ..." style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif;"/>
+                    </div>
+                    <div class="form-group">
+                        <label>شماره نامه</label>
+                        <input type="text" id="exec-notary-no" placeholder="مثلاً ۱۲۳/۴۵" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif;" dir="ltr"/>
+                    </div>
+                </div>
+
+                <!-- ارجاع به اداره ثبت -->
+                <div class="section-title" style="font-size:13px; margin:15px 0 10px 0;">📄 ارجاع به اداره ثبت</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:15px;">
+                    <div class="form-group">
+                        <label>تاریخ ارجاع</label>
+                        <input type="text" id="exec-registry-date" placeholder="۱۴۰۵/۱۰/۱۵" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif;" dir="ltr"/>
+                    </div>
+                    <div class="form-group">
+                        <label>شماره نامه</label>
+                        <input type="text" id="exec-registry-no" placeholder="مثلاً ۱۲۳/۴۵" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif;" dir="ltr"/>
+                    </div>
+                </div>
+
+                <!-- ارجاع به امور مالی -->
+                <div class="section-title" style="font-size:13px; margin:15px 0 10px 0;">💰 ارجاع به امور مالی (سند حسابداری + پرداخت)</div>
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:15px; margin-bottom:15px;">
+                    <div class="form-group">
+                        <label>تاریخ ارجاع</label>
+                        <input type="text" id="exec-finance-date" placeholder="۱۴۰۵/۱۰/۱۵" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif;" dir="ltr"/>
+                    </div>
+                    <div class="form-group">
+                        <label>شماره سند حسابداری</label>
+                        <input type="text" id="exec-finance-doc-no" placeholder="مثلاً ۱۲۳۴" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif;" dir="ltr"/>
+                    </div>
+                    <div class="form-group">
+                        <label>مبلغ پرداختی (ریال)</label>
+                        <input type="number" id="exec-finance-amount" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif;" dir="ltr"/>
+                    </div>
+                </div>
+
+                <!-- یادداشت -->
+                <div class="form-group">
+                    <label>یادداشت</label>
+                    <textarea id="exec-notes" rows="3" placeholder="توضیحات (اختیاری)" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif; resize:vertical;"></textarea>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="btn-cancel" onclick="closeExecutionModal()">انصراف</button>
+                    <button class="btn-save" id="btn-exec-save" onclick="saveExecution()">🏗️ شروع اجرا</button>
+                </div>
+            </div>
+        </div>
 
     </body>
 </html>

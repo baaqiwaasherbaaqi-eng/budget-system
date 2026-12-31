@@ -1,12 +1,10 @@
 
-
 ```markdown
 # پروژه: سامانه بودجه شهرداری
 
-## تاریخ آخرین آپدیت: 1405/10/08
+## تاریخ آخرین آپدیت: 1405/10/10
 
-## وضعیت: بخش ۷ (اشخاص) ✅ + بخش ۸ (Permission) ✅ + ایمپورت اکسل ✅ + Drag & Drop ✅ + جستجو و فیلتر سطح ✅ + Ctrl+S ✅ + نرخ‌های اقتصادی ✅ + ارتباطات طبقه‌بندی اقتصادی ✅ + **ماژول املاک ✅** + **Refactor ماژولار ✅**
-
+## وضعیت: بخش ۷ (اشخاص) ✅ + بخش ۸ (Permission) ✅ + ایمپورت اکسل ✅ + Drag & Drop ✅ + جستجو و فیلتر سطح ✅ + Ctrl+S ✅ + نرخ‌های اقتصادی ✅ + ارتباطات طبقه‌بندی اقتصادی ✅ + **ماژول املاک ✅** + **فرآیند تملک تا مرحله ۱۱ ✅** + **Refactor ماژولار ✅**
 
 ## کارهای انجام شده:
 - [x] فاز ۰ تا ۱۸
@@ -160,7 +158,9 @@
   - [x] `requireAuth` helper (کاهش ~۲۰۰۰ خط تکرار)
   - [x] ترتیب route ها برای sub-routes (decrees, dependents, loans, deductions, organizations, create-user, user-status, fix-user)
 - [x] **Migration 067 — محله‌ها (`neighborhoods`)** ✅
-- [x] **Migration 068 — ماژول املاک (`real-estate`)** ✅ (جدید)
+- [x] **Migration 068 — ماژول املاک (`real-estate`)** ✅
+- [x] **Migration 069 & 070 — فرآیند تملک املاک (مراحل ۱ تا ۹)** ✅
+- [x] **مرحله ۱۰ (اجرا) و مرحله ۱۱ (تکمیل پرونده) فرآیند تملک املاک** (`acquisition-detail-execution.js` + APIهای `execution` و `complete`) ✅
 
 ---
 
@@ -407,62 +407,74 @@ calcWearStatus(item, currentKm):
   - اگر هر کدام >= limit + tolerance → 🔴 نیاز به تعویض
   - اگر هر کدام >= limit - tolerance → 🟡 نزدیک تعویض
   - در غیر این صورت → 🟢 سالم
+
 ```
 
 ### فایل‌ها:
-- `migrations/058_goods_tires_batteries.sql`
-- `src/routes/goods.js`
-- `public/goods-details.js`
-- `public/goods.html`
+
+* `migrations/058_goods_tires_batteries.sql`
+* `src/routes/goods.js`
+* `public/goods-details.js`
+* `public/goods.html`
 
 ---
 
 ## 🔥 بخش جدید: ایمپورت اشخاص از اکسل (persons_import)
 
 ### منطق:
-- کاربر یک شاخه **سطح ۳** انتخاب می‌کند (فقط سطح ۳ مجاز است)
-- فایل اکسل شامل اطلاعات اشخاص است (بدون ستون سطح)
-- همه ردیف‌ها به صورت **سطح ۴** زیر شاخه انتخاب‌شده درج می‌شوند
-- برای هر شخص، یک **کاربر خودکار** با نقش `viewer` ساخته می‌شود (`password_hash='OTP_ONLY'`)
+
+* کاربر یک شاخه **سطح ۳** انتخاب می‌کند (فقط سطح ۳ مجاز است)
+* فایل اکسل شامل اطلاعات اشخاص است (بدون ستون سطح)
+* همه ردیف‌ها به صورت **سطح ۴** زیر شاخه انتخاب‌شده درج می‌شوند
+* برای هر شخص، یک **کاربر خودکار** با نقش `viewer` ساخته می‌شود (`password_hash='OTP_ONLY'`)
 
 ### فایل اکسل نمونه (داینامیک):
-- **API:** `GET /api/persons/import-template` (تولید داینامیک با `XLSX`)
-- **شیت ۱:** `اشخاص` — ۲۴ ستون + ۱ ردیف نمونه واقعی
-- **شیت ۲:** `راهنما` — جدول کامل مقادیر مجاز و نکات
-- ستون‌های اجباری: `full_name`, `national_id`, `mobile`, `person_type`
-- ستون‌های اختیاری: اطلاعات شخصی، تماس، بانکی، ...
+
+* **API:** `GET /api/persons/import-template` (تولید داینامیک با `XLSX`)
+* **شیت ۱:** `اشخاص` — ۲۴ ستون + ۱ ردیف نمونه واقعی
+* **شیت ۲:** `راهنما` — جدول کامل مقادیر مجاز و نکات
+* ستون‌های اجباری: `full_name`, `national_id`, `mobile`, `person_type`
+* ستون‌های اختیاری: اطلاعات شخصی، تماس، بانکی، ...
 
 ### نگاشت مقادیر (نرمال‌سازی):
-- `person_type`: `employee/citizen/legal/foreigner` + فارسی (`کارمند/شهروند/حقوقی/اتباع`)
-- `gender`: `male/female` + فارسی (`مرد/زن`) → ذخیره به صورت **`male`/`female`**
+
+* `person_type`: `employee/citizen/legal/foreigner` + فارسی (`کارمند/شهروند/حقوقی/اتباع`)
+* `gender`: `male/female` + فارسی (`مرد/زن`) → ذخیره به صورت **`male`/`female`**
 
 ### اعتبارسنجی و اصلاح خودکار:
-- **کد ملی:** حذف کاراکتر غیر عددی + `padStart(10, "0")`
-- **موبایل:** حذف کاراکتر غیر عددی + اگه ۱۰ رقم و با `9` شروع شد → `"0" + mobile`
-- **تاریخ تولد:** چک فرمت `YYYY/MM/DD` + بازه معتبر
-- **ایمیل/کد پستی/شبا:** چک فرمت
-- **کد ملی تکراری:** چک در دیتابیس + داخل فایل → ردیف رد می‌شود
-- **گزارش دقیق خطاها:** نام شخص + دلیل دقیق برای هر ردیف ناموفق
+
+* **کد ملی:** حذف کاراکتر غیر عددی + `padStart(10, "0")`
+* **موبایل:** حذف کاراکتر غیر عددی + اگه ۱۰ رقم و با `9` شروع شد → `"0" + mobile`
+* **تاریخ تولد:** چک فرمت `YYYY/MM/DD` + بازه معتبر
+* **ایمیل/کد پستی/شبا:** چک فرمت
+* **کد ملی تکراری:** چک در دیتابیس + داخل فایل → ردیف رد می‌شود
+* **گزارش دقیق خطاها:** نام شخص + دلیل دقیق برای هر ردیف ناموفق
 
 ### APIها:
-- `GET /api/persons/import-template` — دانلود فایل نمونه
-- `POST /api/persons/import-excel` — ایمپورت گروهی
-  - Body: `{ parent_id, rows: [...] }`
-  - Response: `{ success, total, imported, failed, errors: [{row, name, reason}] }`
-  - دسترسی: `admin`, `manager`
+
+* `GET /api/persons/import-template` — دانلود فایل نمونه
+* `POST /api/persons/import-excel` — ایمپورت گروهی
+* Body: `{ parent_id, rows: [...] }`
+* Response: `{ success, total, imported, failed, errors: [{row, name, reason}] }`
+* دسترسی: `admin`, `manager`
+
+
 
 ### فایل‌ها:
-- `src/routes/person-import.js`
-- `public/persons.html`
+
+* `src/routes/person-import.js`
+* `public/persons.html`
 
 ---
 
 ## 🔥 بخش جدید: پاک‌سازی خودکار `economic_links` هنگام حذف موجودیت‌ها (Cascade Delete)
 
 ### مشکل:
+
 وقتی یک موجودیت (شخص / کالا / سازمان / نوع حکم) که به یک ردیف اقتصادی لینک شده بود حذف می‌شد، ردیف‌های جدول `economic_links` مرتبط باقی می‌ماندند و badge مربوطه (📦 🏢 📜 👤) همچنان روی ردیف اقتصادی در `economic-classifications.html` نمایش داده می‌شد — در حالی که موجودیت مقصد دیگر وجود نداشت (لینک یتیم).
 
 ### راه‌حل:
+
 پاک‌سازی آبشاری (cascade) `economic_links` در همان endpointهایی که موجودیت اصلی را حذف می‌کنند، **قبل از** حذف موجودیت اصلی.
 
 ### ۱. `POST /api/persons/bulk-delete` (در `src/routes/persons.js`)
@@ -500,6 +512,7 @@ if (allIdsToClean.length > 0) {
     ).bind(...chunk).run();
   }
 }
+
 ```
 
 ### ۲. `DELETE /api/base-data/:id` (در `src/routes/base-data/crud.js`)
@@ -510,23 +523,26 @@ if (allIdsToClean.length > 0) {
 
 ## 🔥 Refactor ماژولار (1405/08/30)
 
-- `index.js` از ۱۴۱۰۰ خط به ~۲۵۰ خط کاهش یافت
-- ~۵۰ فایل ماژولار: `routes/`, `middleware/`, `utils/`, `services/`, `config/`
-- باگ‌های رفع‌شده:
-  - `toPersianNumbers` تعریف نشده
-  - `exec_check` بی‌معنی
-  - `employees/:id` INSERT/UPDATE گم شده
-  - `organization_id=1` هاردکد
-  - `organization = position` باگ
-  - `organizations-chart` O(n×m) → O(n)
-  - `economic-rates` DELETE all rates
-  - کد مرده در `persons`, `organizations`, `revisions`
-  - `decrees/:id` چک changes
-  - `signatures/:type/:id` whitelist
-- `requireAuth` helper (کاهش ~۲۰۰۰ خط تکرار)
-- ترتیب route ها برای sub-routes (decrees, dependents, loans, deductions, organizations, create-user, user-status, fix-user)
+* `index.js` از ۱۴۱۰۰ خط به ~۲۵۰ خط کاهش یافت
+* ~۵۰ فایل ماژولار: `routes/`, `middleware/`, `utils/`, `services/`, `config/`
+* باگ‌های رفع‌شده:
+* `toPersianNumbers` تعریف نشده
+* `exec_check` بی‌معنی
+* `employees/:id` INSERT/UPDATE گم شده
+* `organization_id=1` هاردکد
+* `organization = position` باگ
+* `organizations-chart` O(n×m) → O(n)
+* `economic-rates` DELETE all rates
+* کد مرده در `persons`, `organizations`, `revisions`
+* `decrees/:id` چک changes
+* `signatures/:type/:id` whitelist
+
+
+* `requireAuth` helper (کاهش ~۲۰۰۰ خط تکرار)
+* ترتیب route ها برای sub-routes (decrees, dependents, loans, deductions, organizations, create-user, user-status, fix-user)
 
 ### ساختار ماژولار جدید:
+
 ```
 src/
 ├── index.js (~250 خط)
@@ -547,6 +563,7 @@ src/
     ├── audit-log.js, operational.js, real-estate.js
     ├── payroll/ (settings, items, calculations, loans, deductions, attendance)
     └── base-data/ (crud, tree, next-code, import-excel, import-operational, import-activities, reorder, move)
+
 ```
 
 ---
@@ -554,48 +571,21 @@ src/
 ## 📊 آمار نهایی
 
 | مورد | قبل | بعد |
-|---|---|---|
+| --- | --- | --- |
 | `index.js` | ۱۴۱۰۰ خط | ~۲۵۰ خط |
 | تعداد فایل | ۴ | ~۵۰ |
-| Migration | ۶۷ | ۶۸ |
-| ماژول‌ها | ۶ | ۷ (املاک) |
+| Migration | ۶۷ | ۷۰ |
+| ماژول‌ها | ۶ | ۷ (املاک + فرآیند تملک) |
 | باگ‌های رفع‌شده | — | ~۱۲ |
 
 ---
 
-## 🎯 فازهای بعدی (پیشنهادی)
-
-### ۱. ماژول املاک — فاز ۲
-- [ ] آپلود فایل (سند، قباله، نقشه، ...)
-- [ ] اتصال به `persons` (مالک/مستأجر واقعی)
-- [ ] نقشه (نمایش UTM روی Leaflet/Mapbox)
-- [ ] گزارشات (آمار املاک بر اساس نوع/طرح)
-- [ ] ایمپورت اکسل
-- [ ] نقش `real_estate_manager` (دسترسی فقط به املاک)
-
-### ۲. اتصال نرخ‌های اقتصادی به محاسبات
-- [ ] محاسبه تورم در بودجه سنوات بعد
-- [ ] محاسبه هزینه سوخت وسایل نقلیه
-- [ ] پیش‌بینی هزینه حقوق و دستمزد
-
-### ۳. تست و CI/CD
-- [ ] تست واحد (vitest)
-- [ ] ESLint
-- [ ] GitHub Actions
-
-### ۴. گزارشات پیشرفته
-- [ ] گزارش تفریغ بودجه
-- [ ] نمودارهای تعاملی
-- [ ] خروجی PDF
-```
-
----
-
-## 🔥 بخش جدید: فرآیند تملک املاک (Acquisition Workflow) — Migration 069
+## 🔥 بخش جدید: فرآیند تملک املاک (Acquisition Workflow) — Migration 069 & 070
 
 ### جدول جدید: `acquisition_cases` (پرونده تملک)
+
 | ستون | توضیح |
-|---|---|
+| --- | --- |
 | `id` | شناسه |
 | `property_id` | FK اختیاری به `properties` |
 | `property_title` | عنوان ملک |
@@ -619,18 +609,20 @@ src/
 | `created_by`, `updated_by`, `extra_data` | متادیتا |
 
 ### جدول جدید: `acquisition_workflow` (تاریخچه گردش کار)
+
 | ستون | توضیح |
-|---|---|
+| --- | --- |
 | `case_id` | FK به `acquisition_cases` |
 | `stage` | مرحله |
-| `action` | عمل (created, expert_selected, owner_invited, ...) |
+| `action` | عمل (created, expert_selected, owner_invited, execution_started, completed, ...) |
 | `actor_user_id`, `actor_role`, `actor_name` | انجام‌دهنده |
 | `details` | JSON (جزئیات) |
 | `created_at_shamsi` | تاریخ |
 
 ### جدول جدید: `acquisition_signatures` (امضاها)
+
 | ستون | توضیح |
-|---|---|
+| --- | --- |
 | `case_id` | FK |
 | `stage` | مرحله |
 | `signer_type` | committee, mayor, council_member, governor, ... |
@@ -640,8 +632,9 @@ src/
 | `signed_at_shamsi` | تاریخ |
 
 ### جدول جدید: `council_votes` (رأی‌گیری شورا)
+
 | ستون | توضیح |
-|---|---|
+| --- | --- |
 | `case_id` | FK |
 | `council_member_id`, `member_name` | عضو شورا |
 | `vote` | approve / reject / abstain |
@@ -649,8 +642,9 @@ src/
 | `voted_at_shamsi` | تاریخ |
 
 ### جدول جدید: `official_experts` (کارشناسان رسمی دادگستری)
+
 | ستون | توضیح |
-|---|---|
+| --- | --- |
 | `id` | شناسه |
 | `full_name` | نام و نام خانوادگی |
 | `national_id`, `mobile`, `phone` | اطلاعات تماس |
@@ -661,8 +655,9 @@ src/
 | `notes` | یادداشت |
 
 ### مراحل گردش کار (۱۱ مرحله)
+
 | # | مرحله | نقش مسئول |
-|---|---|---|
+| --- | --- | --- |
 | ۱ | اطلاعات ملک | property_officer |
 | ۲ | انتخاب کارشناس | property_officer |
 | ۳ | دعوت مالک | property_officer |
@@ -676,228 +671,157 @@ src/
 | ۱۱ | تکمیل شد | property_officer |
 
 ### Permission ها
-- `acquisition.view` — مشاهده
-- `acquisition.add` — افزودن
-- `acquisition.edit` — ویرایش
-- `acquisition.delete` — حذف
-- `acquisition.approve` — تأیید
-- `acquisition.sign` — امضا
-- `acquisition.manage_experts` — مدیریت کارشناسان
+
+* `acquisition.view`, `acquisition.add`, `acquisition.edit`, `acquisition.delete`, `acquisition.approve`, `acquisition.sign`, `acquisition.manage_experts`
 
 ### نقش‌ها
-- `admin`, `manager`: همه
-- `expert`: view + add + edit
-- `viewer`: view
+
+* `admin`, `manager`: همه
+* `expert`: view + add + edit
+* `viewer`: view
 
 ### Backend
-- `src/routes/acquisition.js` — CRUD + advance + inbox + summary + expert
-- `src/routes/official-experts.js` — CRUD کارشناسان
-- `src/services/workflow.service.js` — STAGES + STATUSES + logWorkflow + updateCaseStatus + getCouncilQuorum
-- `src/date.js` — `addDaysToShamsi` (واقعی)
-- `src/index.js` — `handleAcquisition` + `handleOfficialExperts` + routes + staticPaths
+
+* `src/routes/acquisition.js` — CRUD + advance + inbox + summary + expert + مراحل ۴ تا ۹ + `execution` + `complete`
+* `src/routes/official-experts.js` — CRUD کارشناسان
+* `src/services/workflow.service.js` — STAGES + STATUSES + logWorkflow + updateCaseStatus + getCouncilQuorum
+* `src/date.js` — `addDaysToShamsi` (واقعی)
+* `src/index.js` — `handleAcquisition` + `handleOfficialExperts` + `scheduled` cron + routes + staticPaths
 
 ### Frontend
-- `public/acquisition.html` — لیست + ایجاد پرونده
-- `public/acquisition-detail.html` — جزئیات + Stepper + Timeline + مدال انتخاب کارشناس
-- `public/inbox.html` — کارتابل من
-- `public/official-experts.html` — CRUD کارشناسان
-- `public/real-estate.html` — دکمه‌های دسترسی سریع به زیرمنوها
-- `public/sidebar.js` — «سامانه املاک» با children (۴ زیرمنو)
-- `public/dashboard.html` — «سامانه املاک» با children
-- `public/base-info.html` — «سامانه املاک» با children
+
+* `public/acquisition.html` — لیست + ایجاد پرونده
+* `public/acquisition-detail.html` — جزئیات + Stepper + Timeline + مدال‌ها + دکمه‌های مراحل ۱ تا ۱۱
+* `public/acquisition-detail-negotiation.js` — مرحله ۴
+* `public/acquisition-detail-mayor.js` — مرحله ۵
+* `public/acquisition-detail-council.js` — مرحله ۶
+* `public/acquisition-detail-council-vote.js` — مرحله ۷
+* `public/acquisition-detail-governor.js` — مرحله ۸
+* `public/acquisition-detail-auto-approve.js` — بنر تصویب خودکار مرحله ۹
+* `public/acquisition-detail-execution.js` — مرحله ۱۰ (اجرا) و مرحله ۱۱ (تکمیل پرونده)
+* `public/inbox.html` — کارتابل من
+* `public/official-experts.html` — CRUD کارشناسان
+* `public/real-estate.html` — دکمه‌های دسترسی سریع به زیرمنوها
+* `public/sidebar.js`, `public/dashboard.html`, `public/base-info.html` — «سامانه املاک» با children
 
 ### API ها
-- `GET /api/acquisition` — لیست پرونده‌ها
-- `GET /api/acquisition/:id` — یک پرونده + workflow + signatures + votes
-- `POST /api/acquisition` — ایجاد
-- `PUT /api/acquisition/:id` — ویرایش
-- `DELETE /api/acquisition/:id` — حذف (فقط draft)
-- `POST /api/acquisition/:id/advance` — انتقال به مرحله بعد
-- `POST /api/acquisition/:id/expert` — انتخاب کارشناس (مرحله ۲)
-- `GET /api/acquisition/inbox` — کارتابل من
-- `GET /api/acquisition/summary` — آمار
-- `GET /api/official-experts` — لیست کارشناسان
-- `GET /api/official-experts/:id` — یک کارشناس
-- `POST /api/official-experts` — افزودن
-- `PUT /api/official-experts/:id` — ویرایش
-- `DELETE /api/official-experts/:id` — حذف
 
-### منطق خودکار
-- **`advance`** — `current_stage` +1، `current_assignee_role` = `STAGES[nextStage].role`
-- **`deadline_shamsi`** — در مرحله ۸ (هیئت تطبیق) = `today + 15 روز`
-- **`inbox`** — `admin` همه‌چیز، بقیه فقط `current_assignee_user_id` یا `current_assignee_role`
-
-### فایل‌ها
-- `migrations/069_acquisition_workflow.sql`
-- `migrations/070_acquisition_expert.sql`
-- `src/routes/acquisition.js`
-- `src/routes/official-experts.js`
-- `src/services/workflow.service.js`
-- `public/acquisition.html`
-- `public/acquisition-detail.html`
-- `public/inbox.html`
-- `public/official-experts.html`
-
-### فازهای بعدی (فاز ۳-۴)
-- [ ] مرحله ۳: دعوت مالک (Mock SMS)
-- [ ] مرحله ۴: توافق + صورتجلسه + امضای کمیته
-- [ ] مرحله ۵: امضای شهردار
-- [ ] مرحله ۶: دبیرخانه شورا
-- [ ] مرحله ۷: رأی‌گیری شورا (نصف + ۱)
-- [ ] مرحله ۸: امضای فرماندار
-- [ ] مرحله ۹: تصویب خودکار (Cron Job — ۱۵ روز)
-- [ ] مرحله ۱۰: اجرا (صورتجلسه تحویل، اقرارنامه، ثبت، مالی)
-- [ ] مرحله ۱۱: تکمیل
-
----
-
-markdown
-
-### 🔧 رفع باگ‌ها و تغییرات (1405/10/10)
-
-#### ۱. `auth.js` + `routes/auth.js` — جداسازی
-- **`src/auth.js`**: `hashPassword`, `verifyPassword`, `generateToken`, `verifyToken` (helpers)
-  - توکن ۲ بخشی: `encodedPayload.signature`
-  - `verifyToken`: `token.split('.')` → `[encodedPayload, signature]`
-- **`src/routes/auth.js`**: `handleAuth` (route handler — login + OTP)
-  - **⚠️ مهم:** `src/routes/auth.js` اشتباهاً با `src/auth.js` جایگزین شده بود — رفع شد.
-
-#### ۲. `inbox` — `admin` همه‌چیز
-- `src/routes/acquisition.js` → `inbox`:
-  ```js
-  const isAdmin = auth.userData.role === "admin";
-  if (isAdmin) {
-    query = "SELECT * FROM acquisition_cases ORDER BY id DESC";
-    params = [];
-  } else {
-    query = "SELECT * FROM acquisition_cases WHERE current_assignee_user_id = ? OR current_assignee_role = ? ORDER BY id DESC";
-    params = [auth.userData.userId, auth.userData.role];
-  }
-
-۳. base-info.html — «سامانه املاک» با children
-
-    allSections → «سامانه املاک» → children (۴ زیرمنو)
-
-    renderSections → openCardMenu (مثل dashboard.html)
-
-    CSS: .info-card.has-children, .card-menu
-
-۴. acquisition-detail.html — رفع مدال
-
-    CSS .modal-overlay.open { display: flex; } + .modal { ... } اضافه شد
-
-    مدال «انتخاب کارشناس» درست باز می‌شه
-
-۵. acquisition-detail.html — تاریخ‌ها
-
-    toPersianNumbers روی created_at_shamsi, signed_at_shamsi, voted_at_shamsi
-
-    details توی Timeline — ترجمه کلیدها (property_title → عنوان ملک, ...)
-
-۶. acquisition.js — expert_id (Migration 070)
-
-    POST /api/acquisition/:id/expert — انتخاب کارشناس
-
-    expert_id توی acquisition_cases
-
-۷. date.js — addDaysToShamsi (واقعی)
-
-    src/date.js — addDaysToShamsi(shamsiDate, days) (پیاده‌سازی کامل)
-
-    src/services/workflow.service.js — حذف placeholder
-
-    src/routes/acquisition.js — import { toShamsi, addDaysToShamsi } from "../date.js"
-
+* `GET /api/acquisition`, `GET /api/acquisition/:id`, `POST /api/acquisition`, `PUT /api/acquisition/:id`, `DELETE /api/acquisition/:id`
+* `POST /api/acquisition/:id/advance`, `POST /api/acquisition/:id/expert`
+* `POST /api/acquisition/:id/negotiation`
+* `POST /api/acquisition/:id/send-to-mayor`, `POST /api/acquisition/:id/mayor-approve`
+* `POST /api/acquisition/:id/send-to-council`
+* `GET /api/acquisition/:id/council-members`, `POST /api/acquisition/:id/council-vote`
+* `POST /api/acquisition/:id/governor-approve`, `POST /api/acquisition/:id/governor-objection`
+* `POST /api/acquisition/:id/execution` — شروع اجرا (مرحله ۹ → ۱۰) با چک‌لیست تحویل ملک، دفترخانه، ثبت و امور مالی
+* `POST /api/acquisition/:id/complete` — تکمیل پرونده (مرحله ۱۰ → ۱۱)
+* `GET /api/acquisition/inbox`, `GET /api/acquisition/summary`, `GET /api/sms-log`
+* `GET/POST/PUT/DELETE /api/official-experts` (و `/:id`)
 
 ### 🔧 تغییرات و رفع باگ‌ها (1405/10/10)
 
-#### ۱. `auth.js` + `routes/auth.js` — جداسازی
-- **`src/auth.js`**: `hashPassword`, `verifyPassword`, `generateToken`, `verifyToken` (helpers)
-  - توکن ۲ بخشی: `encodedPayload.signature`
-  - `verifyToken`: `token.split('.')` → `[encodedPayload, signature]`
-- **`src/routes/auth.js`**: `handleAuth` (route handler — login + OTP)
-
-#### ۲. `inbox` — `admin` همه‌چیز
-- `src/routes/acquisition.js` → `inbox`:
-  - `admin` → همه‌ی پرونده‌ها
-  - بقیه → `current_assignee_user_id` یا `current_assignee_role`
-
-#### ۳. `base-info.html` — «سامانه املاک» با children
-- `allSections` → «سامانه املاک» → `children` (۴ زیرمنو)
-- `renderSections` → `openCardMenu` (مثل `dashboard.html`)
-
-#### ۴. `acquisition-detail.html` — رفع مدال
-- CSS `.modal-overlay.open { display: flex; }` + `.modal { ... }` اضافه شد
-
-#### ۵. `acquisition-detail.html` — تاریخ‌ها و متن‌ها
-- `toPersianNumbers` روی `created_at_shamsi`, `signed_at_shamsi`, `voted_at_shamsi`
-- `LABELS` توی `renderTimeline` — کلیدها ترجمه شدن (`expert_id` → کد کارشناس, `license_number` → شماره پروانه, ...)
-- `ACTION_LABELS` — کامل شد (`expert_selected` → انتخاب کارشناس, ...)
-- `.timeline-details` — `direction: rtl`, `text-align: right`, `font-family: Vazirmatn`
-- `actor_name` — `full_name` از `users` (به جای `username`)
-- `details` توی Timeline — `null` → `—`
-
-#### ۶. `date.js` — `addDaysToShamsi` (واقعی)
-- `src/date.js` — `addDaysToShamsi(shamsiDate, days)` (پیاده‌سازی کامل)
-- `src/services/workflow.service.js` — حذف placeholder
-- `src/routes/acquisition.js` — `import { toShamsi, addDaysToShamsi } from "../date.js"`
-
-#### ۷. مراحل ۴ تا ۹ — کامل شد
-- **مرحله ۴ (توافق و صورتجلسه)**:
-  - `POST /api/acquisition/:id/negotiation`
-  - `acquisition-detail-negotiation.js`
-  - مدال صورتجلسه + اعضای کمیته + امضا
-- **مرحله ۵ (امضای شهردار)**:
-  - `POST /api/acquisition/:id/send-to-mayor`
-  - `POST /api/acquisition/:id/mayor-approve`
-  - `acquisition-detail-mayor.js`
-- **مرحله ۶ (دبیرخانه شورا)**:
-  - `POST /api/acquisition/:id/send-to-council`
-  - `acquisition-detail-council.js`
-- **مرحله ۷ (رأی‌گیری شورا)**:
-  - `GET /api/acquisition/:id/council-members`
-  - `POST /api/acquisition/:id/council-vote`
-  - `acquisition-detail-council-vote.js`
-  - حد نصاب: نصف + ۱
-  - تصویب → مرحله ۸ | رد → `current_status = 'rejected'`
-- **مرحله ۸ (هیئت تطبیق)**:
-  - `POST /api/acquisition/:id/governor-approve`
-  - `POST /api/acquisition/:id/governor-objection`
-  - `acquisition-detail-governor.js`
-  - تأیید → مرحله ۹ | ایراد → برگشت به دبیرخانه (مرحله ۶)
-- **مرحله ۹ (تصویب خودکار — Cron)**:
-  - `scheduled` handler توی `src/index.js`
-  - `wrangler.toml`: `[triggers] crons = ["30 20 * * *"]`
-  - `acquisition-detail-auto-approve.js` — بنر «تصویب خودکار»
-  - شرط: `current_stage = 8 AND current_status = 'pending' AND deadline_shamsi < today`
-  - → `current_stage = 9`, `current_status = 'auto_approved'`
-
-#### ۸. API جدید: `GET /api/sms-log`
-- `src/routes/acquisition.js` — تاریخچه پیامک‌های یک پرونده
-
-#### ۹. فایل‌های جدید Frontend
-- `public/acquisition-detail-negotiation.js`
-- `public/acquisition-detail-mayor.js`
-- `public/acquisition-detail-council.js`
-- `public/acquisition-detail-council-vote.js`
-- `public/acquisition-detail-governor.js`
-- `public/acquisition-detail-auto-approve.js`
-
-## ✅ خلاصه
-
-**`context.md` کامل و به‌روز شد:**
-- ✅ تاریخ آپدیت: `1405/10/08`
-- ✅ وضعیت: اضافه شد «ماژول املاک» + «Refactor ماژولار»
-- ✅ کارهای انجام شده: اضافه شد Refactor + Migration 068
-- ✅ بخش جدید: ماژول املاک (کامل)
-- ✅ بخش جدید: نرخ‌های اقتصادی
-- ✅ بخش جدید: ارتباطات اقتصادی
-- ✅ بخش جدید: جزئیات کالا
-- ✅ بخش جدید: لاستیک/باتری
-- ✅ بخش جدید: ایمپورت اشخاص
-- ✅ بخش جدید: Cascade Delete
-- ✅ بخش جدید: Refactor ماژولار + ساختار
-- ✅ آمار نهایی
-- ✅ فازهای بعدی
+1. **`auth.js` + `routes/auth.js`**: جداسازی helpers (`hashPassword`, `verifyPassword`, `generateToken`, `verifyToken` با توکن ۲ بخشی) از route handler و رفع جایگزینی اشتباه فایل‌ها.
+2. **`inbox`**: `admin` همه پرونده‌ها را می‌بیند؛ سایر نقش‌ها فقط پرونده‌های ارجاع‌شده به خودشان یا نقششان.
+3. **`base-info.html`**: «سامانه املاک» با `children` و `openCardMenu`.
+4. **`acquisition-detail.html`**: رفع CSS مدال (`.modal-overlay.open`), فارسی‌سازی تاریخ‌ها و ترجمه کلیدهای Timeline، نمایش `full_name` برای `actor_name`، و محدود کردن دکمه «انتقال به مرحله بعد» به مراحل ۱ تا ۷.
+5. **`date.js`**: پیاده‌سازی واقعی `addDaysToShamsi`.
+6. **مراحل ۴ تا ۱۱**: تکمیل جریان توافق، شهردار، شورا، هیئت تطبیق، Cron تصویب خودکار (`wrangler.toml`), اجرا (`execution`) و تکمیل (`complete`).
 
 ---
+
+## 🎯 فازهای بعدی (پیشنهادی)
+
+### ۱. ماژول املاک — فاز ۲
+
+* [ ] آپلود فایل (سند، قباله، نقشه، ...)
+* [ ] اتصال به `persons` (مالک/مستأجر واقعی)
+* [ ] نقشه (نمایش UTM روی Leaflet/Mapbox)
+* [ ] گزارشات (آمار املاک بر اساس نوع/طرح)
+* [ ] ایمپورت اکسل
+* [ ] نقش `real_estate_manager` (دسترسی فقط به املاک)
+
+### ۲. اتصال نرخ‌های اقتصادی به محاسبات
+
+* [ ] محاسبه تورم در بودجه سنوات بعد
+* [ ] محاسبه هزینه سوخت وسایل نقلیه
+* [ ] پیش‌بینی هزینه حقوق و دستمزد
+
+### ۳. تست و CI/CD
+
+* [ ] تست واحد (vitest)
+* [ ] ESLint
+* [ ] GitHub Actions
+
+### ۴. گزارشات پیشرفته
+
+* [ ] گزارش تفریغ بودجه
+* [ ] نمودارهای تعاملی
+* [ ] خروجی PDF
+
+```[cite: 1, 2]
+
+```
+
+
+۱. تاریخ آخرین آپدیت
+markdown
+## تاریخ آخرین آپدیت: 1405/10/11
+۲. وضعیت (خط آخر)
+markdown
+## وضعیت: ... + **Refactor ماژولار ✅** + **جداسازی مراحل ۲ و ۳ acquisition-detail ✅**
+۳. بخش «کارهای انجام شده» — اضافه کردن:
+markdown
+- [x] **جداسازی JS مراحل ۲ و ۳ و پیامک‌ها از `acquisition-detail.html`** ✅
+  - [x] `acquisition-detail-expert.js` — مرحله ۲ (انتخاب کارشناس)
+  - [x] `acquisition-detail-invite.js` — مرحله ۳ (دعوت مالک)
+  - [x] `acquisition-detail-sms.js` — لیست پیامک‌ها
+  - [x] `index.js` → ۳ مسیر جدید در `staticPaths` + حذف خط تکراری `auto-approve.js`
+  - [x] `acquisition-detail.html` — حذف کدهای جدا شده + ۳ script tag جدید
+  - [x] `common.js` بعد از اسکریپت‌های جدا (برای اطمینان از `showToast` و `toPersianNumbers`)
+۴. بخش جدید در انتهای CONTEXT.md:
+markdown
+---
+
+## 🔥 بخش جدید: جداسازی JS مراحل ۲ و ۳ از `acquisition-detail.html` (1405/10/11)
+
+### مشکل:
+`acquisition-detail.html` یه فایل غول‌آسا بود که **همه چیز** توش بود:
+- توابع پایه (loadData, renderPage, renderStepper, ...)
+- مدال‌ها
+- توابع مراحل ۱ تا ۳
+- در حالی که مراحل ۴ تا ۱۱ از قبل جدا شده بودن
+
+### راه‌حل:
+جداسازی JS مراحل ۲ و ۳ و لیست پیامک‌ها به فایل‌های جدا:
+
+| فایل | محتوا |
+|------|--------|
+| `acquisition-detail-expert.js` | `openExpertModal`, `filterExperts`, `renderExpertsList`, `selectExpert`, `closeExpertModal` + event listener |
+| `acquisition-detail-invite.js` | `openInviteModal`, `closeInviteModal`, `sendInvitation` + event listener |
+| `acquisition-detail-sms.js` | `renderSmsList` |
+
+### تصمیمات:
+- ✅ مدال‌ها در `acquisition-detail.html` **باقی موندن** (رویکرد الف — کمترین تغییر)
+- ✅ `renderActionButtons` و `advanceStage` در فایل اصلی **باقی موندن**
+- ✅ `common.js` بعد از اسکریپت‌های جدا (برای اطمینان از `showToast` و `toPersianNumbers`)
+
+### تغییرات `index.js`:
+- ✅ اضافه کردن ۳ مسیر به `staticPaths`:
+  - `"/acquisition-detail-expert.js"`
+  - `"/acquisition-detail-invite.js"`
+  - `"/acquisition-detail-sms.js"`
+- ✅ حذف خط تکراری `"/acquisition-detail-auto-approve.js"`
+
+### نکته مهم:
+- بعد از تغییر `index.js`، **`wrangler dev` باید ری‌استارت بشه** (hot reload نمی‌کنه)
+- ترتیب لود اسکریپت‌ها در `acquisition-detail.html`:
+  1. `expert.js` → `invite.js` → `sms.js` → `negotiation.js` → ... → `execution.js`
+  2. `common.js`
+  3. inline script (که `loadData()` رو صدا می‌زنه)
+
+### فایل‌ها:
+- `public/acquisition-detail-expert.js` (جدید)
+- `public/acquisition-detail-invite.js` (جدید)
+- `public/acquisition-detail-sms.js` (جدید)
+- `public/acquisition-detail.html` (update)
+- `src/index.js` (update)

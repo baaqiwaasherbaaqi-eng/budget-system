@@ -1358,5 +1358,184 @@ export async function handleAcquisition(request, env, ctx, url) {
     }
   }
 
+
+    // ============================================
+  // POST: شروع اجرا (مرحله ۱۰)
+  // ============================================
+  if (
+    url.pathname.match(/^\/api\/acquisition\/\d+\/execution$/) &&
+    request.method === "POST"
+  ) {
+    try {
+      const auth = await requireAuth(request, env);
+      if (!auth.ok) return auth.response;
+
+      const id = url.pathname.split("/")[3];
+      const body = await request.json();
+      const {
+        handover_date_shamsi,
+        handover_minutes_no,
+        notary_referral_date_shamsi,
+        notary_name,
+        notary_referral_no,
+        registry_referral_date_shamsi,
+        registry_referral_no,
+        finance_referral_date_shamsi,
+        finance_doc_no,
+        finance_amount,
+        notes,
+      } = body;
+
+      // چک: پرونده توی مرحله ۹ هست؟
+      const caseData = await env.DB.prepare(
+        "SELECT current_stage, current_status, property_title, final_price FROM acquisition_cases WHERE id = ?"
+      )
+        .bind(id)
+        .first();
+
+      if (!caseData) return jsonError("پرونده یافت نشد", 404);
+
+      if (caseData.current_stage !== 9) {
+        return jsonError(
+          `این عملیات فقط در مرحله ۹ (تصویب شد) مجاز است. مرحله فعلی: ${caseData.current_stage}`,
+          400
+        );
+      }
+
+      if (!["approved", "auto_approved"].includes(caseData.current_status)) {
+        return jsonError(
+          `پرونده باید تصویب شده باشد. وضعیت فعلی: ${caseData.current_status}`,
+          400
+        );
+      }
+
+      const nowShamsi = toShamsi(new Date());
+
+      // ۱. به‌روزرسانی پرونده → مرحله ۱۰ (در حال اجرا)
+      await env.DB.prepare(
+        `UPDATE acquisition_cases SET
+          current_stage = 10,
+          current_status = 'pending',
+          current_assignee_role = 'property_officer',
+          updated_at_shamsi = ?
+         WHERE id = ?`
+      )
+        .bind(nowShamsi, id)
+        .run();
+
+      // ۲. ثبت در گردش کار
+      await logWorkflow(env, id, 9, "execution_started", auth.userData, {
+        property_title: caseData.property_title,
+        handover_date_shamsi: handover_date_shamsi || null,
+        handover_minutes_no: handover_minutes_no || null,
+        notary_referral_date_shamsi: notary_referral_date_shamsi || null,
+        notary_name: notary_name || null,
+        notary_referral_no: notary_referral_no || null,
+        registry_referral_date_shamsi: registry_referral_date_shamsi || null,
+        registry_referral_no: registry_referral_no || null,
+        finance_referral_date_shamsi: finance_referral_date_shamsi || null,
+        finance_doc_no: finance_doc_no || null,
+        finance_amount: finance_amount || null,
+        notes: notes || null,
+      });
+
+      ctx.waitUntil(
+        logAction(
+          env,
+          request,
+          auth.userData,
+          "acquisition_execution_started",
+          "acquisition_cases",
+          parseInt(id),
+          { handover_date_shamsi, notary_name, registry_referral_no }
+        )
+      );
+
+      return jsonOk({
+        success: true,
+        current_stage: 10,
+        message: "اجرای مصوبه شروع شد — پرونده در حال اجرا",
+      });
+    } catch (error) {
+      console.error("acquisition execution error:", error);
+      return jsonError(error.message, 500);
+    }
+  }
+
+  // ============================================
+  // POST: تکمیل پرونده (مرحله ۱۰ → ۱۱)
+  // ============================================
+  if (
+    url.pathname.match(/^\/api\/acquisition\/\d+\/complete$/) &&
+    request.method === "POST"
+  ) {
+    try {
+      const auth = await requireAuth(request, env);
+      if (!auth.ok) return auth.response;
+
+      const id = url.pathname.split("/")[3];
+      const body = await request.json();
+      const { notes } = body || {};
+
+      const caseData = await env.DB.prepare(
+        "SELECT current_stage, current_status, property_title FROM acquisition_cases WHERE id = ?"
+      )
+        .bind(id)
+        .first();
+
+      if (!caseData) return jsonError("پرونده یافت نشد", 404);
+
+      if (caseData.current_stage !== 10) {
+        return jsonError(
+          `این عملیات فقط در مرحله ۱۰ (در حال اجرا) مجاز است. مرحله فعلی: ${caseData.current_stage}`,
+          400
+        );
+      }
+
+      const nowShamsi = toShamsi(new Date());
+
+      // ۱. به‌روزرسانی پرونده → مرحله ۱۱ (تکمیل شد)
+      await env.DB.prepare(
+        `UPDATE acquisition_cases SET
+          current_stage = 11,
+          current_status = 'completed',
+          current_assignee_role = 'property_officer',
+          completed_at_shamsi = ?,
+          updated_at_shamsi = ?
+         WHERE id = ?`
+      )
+        .bind(nowShamsi, nowShamsi, id)
+        .run();
+
+      // ۲. ثبت در گردش کار
+      await logWorkflow(env, id, 10, "completed", auth.userData, {
+        property_title: caseData.property_title,
+        completed_at_shamsi: nowShamsi,
+        notes: notes || null,
+      });
+
+      ctx.waitUntil(
+        logAction(
+          env,
+          request,
+          auth.userData,
+          "acquisition_completed",
+          "acquisition_cases",
+          parseInt(id),
+          { notes }
+        )
+      );
+
+      return jsonOk({
+        success: true,
+        current_stage: 11,
+        message: "پرونده تکمیل شد ✅",
+      });
+    } catch (error) {
+      console.error("acquisition complete error:", error);
+      return jsonError(error.message, 500);
+    }
+  }
+
   return null;
 }

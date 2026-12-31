@@ -198,7 +198,10 @@ const staticPaths = [
   "/acquisition-detail-council-vote.js",
   "/acquisition-detail-governor.js",
   "/acquisition-detail-auto-approve.js",
-    "/acquisition-detail-auto-approve.js",
+  "/acquisition-detail-execution.js",
+  "/acquisition-detail-expert.js",
+  "/acquisition-detail-invite.js",
+  "/acquisition-detail-sms.js",
 ];
 
 // ============================================
