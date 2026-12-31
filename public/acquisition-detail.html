@@ -428,17 +428,17 @@
                 color: #999;
             }
 
-            .timeline-details {
-                font-size: 12px;
-                color: #666;
-                background: white;
-                padding: 6px 10px;
-                border-radius: 4px;
-                margin-top: 6px;
-                direction: ltr;
-                text-align: left;
-                font-family: monospace;
-            }
+           .timeline-details {
+    font-size: 12px;
+    color: #666;
+    background: white;
+    padding: 6px 10px;
+    border-radius: 4px;
+    margin-top: 6px;
+    direction: rtl;
+    text-align: right;
+    font-family: 'Vazirmatn', Tahoma, sans-serif;
+}
 
             .timeline-actor {
                 font-size: 11px;
@@ -622,6 +622,12 @@
         <div class="toast" id="toast"></div>
 
         <script src="/common.js"></script>
+        <script src="/acquisition-detail-negotiation.js"></script>
+        <script src="/acquisition-detail-mayor.js"></script>
+        <script src="/acquisition-detail-council.js"></script>
+        <script src="/acquisition-detail-council-vote.js"></script>
+        <script src="/acquisition-detail-governor.js"></script>
+        <script src="/acquisition-detail-auto-approve.js"></script>
         <script>
             // ============================================
             // وضعیت
@@ -696,19 +702,25 @@
                 governor: "فرماندار",
             };
 
-            const ACTION_LABELS = {
-                created: "ایجاد پرونده",
-                expert_assigned: "انتخاب کارشناس",
-                owner_invited: "دعوت مالک",
-                negotiated: "توافق و صورتجلسه",
-                sent_to_mayor: "ارسال به شهردار",
-                mayor_approved: "امضای شهردار",
-                council_voting: "رأی‌گیری شورا",
-                governor_pending: "ارسال به هیئت تطبیق",
-                advanced: "انتقال به مرحله بعد",
-                completed: "تکمیل پرونده",
-            };
-
+           const ACTION_LABELS = {
+    created: "ایجاد پرونده",
+    expert_assigned: "انتخاب کارشناس",
+    expert_selected: "انتخاب کارشناس",
+    owner_invited: "دعوت مالک",
+    negotiated: "توافق و صورتجلسه",
+    negotiation_done: "توافق نهایی",
+    sent_to_mayor: "ارسال به شهردار",
+    mayor_approved: "امضای شهردار",
+    council_voting: "رأی‌گیری شورا",
+    governor_pending: "ارسال به هیئت تطبیق",
+    governor_approved: "امضای فرماندار",
+    objection: "ایراد هیئت تطبیق",
+    objection_resolved: "رفع مغایرت",
+    execution_started: "شروع اجرا",
+    execution_done: "اجرای مصوبه",
+    completed: "تکمیل پرونده",
+    advanced: "انتقال به مرحله بعد",
+};
             // ============================================
             // Toast
             // ============================================
@@ -740,7 +752,7 @@
                     votesData = data.votes || [];
 
                     renderPage();
-
+                renderSmsList();
 // لود نام کارشناس اگه انتخاب شده
                 if (caseData.expert_id) {
                     try {
@@ -818,6 +830,9 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- بنر تصویب خودکار -->
+                <div id="auto-approved-banner" style="display:none;"></div>
 
                 <!-- Stepper -->
                 <div class="stepper-container">
@@ -952,7 +967,7 @@
                     </div>
                 </div>
 
-                <!-- یادداشت -->
+                              <!-- یادداشت -->
                 ${
                                 c.notes
                                     ? `
@@ -963,6 +978,12 @@
                 `
                                     : ""
                             }
+
+                <!-- پیامک‌ها -->
+                <div class="section-card">
+                    <h3 class="section-title">📱 پیامک‌های ارسال‌شده</h3>
+                    <div id="sms-list"></div>
+                </div>
 
                 <!-- گردش کار -->
                 <div class="section-card">
@@ -997,6 +1018,7 @@
 
                 renderStepper();
                 renderTimeline();
+                                renderSmsList();
                 if (signaturesData.length > 0) renderSignatures();
                 if (votesData.length > 0) renderVotes();
             }
@@ -1057,21 +1079,35 @@
                        ${w.details && w.details !== '{}' ? (() => {
     try {
         const d = JSON.parse(w.details);
-        const LABELS = {
-            property_title: "عنوان ملک",
-            expert_name: "نام کارشناس",
-            sms_sent: "پیامک ارسال شد",
-            agreed_price: "قیمت توافقی",
-            mayor_approved: "امضای شهردار",
-            council_voting: "رأی‌گیری شورا",
-            governor_pending: "ارسال به هیئت تطبیق",
-            // ... هر کلید دیگه
-        };
-        const items = Object.entries(d).map(([k, v]) => {
-            const label = LABELS[k] || k;
-            const value = typeof v === 'boolean' ? (v ? '✅ بله' : '❌ خیر') : v;
-            return `<div><b>${label}:</b> ${value}</div>`;
-        }).join('');
+      const LABELS = {
+    property_title: "عنوان ملک",
+    expert_id: "کد کارشناس",
+    expert_name: "نام کارشناس",
+    license_number: "شماره پروانه",
+    sms_sent: "پیامک ارسال شد",
+    sms_id: "کد پیامک",
+    mobile: "موبایل",
+    meeting_date_shamsi: "تاریخ جلسه",
+    meeting_time: "ساعت جلسه",
+    meeting_location: "مکان جلسه",
+    agreed_price: "قیمت توافقی",
+    expert_price: "قیمت کارشناس",
+    price_difference: "تفاوت قیمت",
+    final_price: "قیمت نهایی",
+    mayor_approved: "امضای شهردار",
+    council_voting: "رأی‌گیری شورا",
+    governor_pending: "ارسال به هیئت تطبیق",
+    reason: "دلیل",
+    comment: "توضیح",
+    // ... هر کلید دیگه
+};
+
+
+      const items = Object.entries(d).map(([k, v]) => {
+    const label = LABELS[k] || k;
+    const value = typeof v === 'boolean' ? (v ? '✅ بله' : '❌ خیر') : (v === null || v === undefined ? '—' : v);
+    return `<div><b>${label}:</b> ${value}</div>`;
+}).join('');
         return `<div class="timeline-details">${items}</div>`;
     } catch (e) {
         return `<div class="timeline-details">${w.details}</div>`;
@@ -1150,11 +1186,62 @@
                 return '<span style="color:#dc3545; font-weight:bold;">❌ پرونده رد شده</span>';
             }
 
-            let buttons = '';
+                 let buttons = '';
 
             // مرحله ۲: انتخاب کارشناس
             if (c.current_stage === 2) {
                 buttons += `<button class="btn btn-warning" onclick="openExpertModal()" style="background:#17a2b8;">⚖️ انتخاب کارشناس</button>`;
+            }
+
+            // مرحله ۳: دعوت مالک
+            if (c.current_stage === 3) {
+                buttons += `<button class="btn btn-warning" onclick="openInviteModal()" style="background:#17a2b8;">📱 دعوت مالک</button>`;
+            }
+
+                        // مرحله ۴: توافق و صورتجلسه
+            if (c.current_stage === 4) {
+                buttons += `<button class="btn btn-warning" onclick="openNegotiationModal()" style="background:#17a2b8;">📝 ثبت توافق</button>`;
+            }
+
+                        // مرحله ۵: امضای شهردار
+            if (c.current_stage === 5) {
+                // اگه شهردار یا admin هست → دکمه‌ی امضا
+                const user = JSON.parse(localStorage.getItem("user") || "{}");
+                const isMayor = ["admin", "mayor"].includes(user.role);
+
+                if (isMayor) {
+                    buttons += `<button class="btn btn-success" onclick="mayorApprove()">✍️ امضای شهردار</button>`;
+                } else {
+                    buttons += `<button class="btn btn-warning" onclick="sendToMayor()" style="background:#17a2b8;">📤 ارسال به شهردار</button>`;
+                }
+            }
+
+                        // مرحله ۶: دبیرخانه شورا
+            if (c.current_stage === 6) {
+                buttons += `<button class="btn btn-success" onclick="sendToCouncil()">📨 ارسال به اعضای شورا</button>`;
+            }
+
+                        // مرحله ۷: رأی‌گیری شورا
+            if (c.current_stage === 7) {
+                buttons += `<button class="btn btn-success" onclick="openCouncilVoteModal()">🗳️ رأی‌گیری شورا</button>`;
+            }
+
+                        // مرحله ۸: هیئت تطبیق
+            if (c.current_stage === 8) {
+                const user = JSON.parse(localStorage.getItem("user") || "{}");
+                const isGovernor = ["admin", "governor"].includes(user.role);
+
+                if (isGovernor) {
+                    buttons += `<button class="btn btn-success" onclick="governorApprove()">✍️ امضای فرماندار</button>`;
+                    buttons += `<button class="btn btn-danger" onclick="governorObjection()" style="background:#dc3545;">⚠️ ایراد</button>`;
+                } else {
+                    buttons += `<span style="color:#856404; background:#fff3cd; padding:8px 15px; border-radius:6px; font-size:13px;">⏳ در انتظار بررسی هیئت تطبیق</span>`;
+                }
+
+                // نمایش مهلت
+                if (c.deadline_shamsi) {
+                    buttons += `<span style="color:#0c5460; background:#e7f3ff; padding:8px 15px; border-radius:6px; font-size:13px;">⏰ مهلت: ${toPersianNumbers(c.deadline_shamsi)}</span>`;
+                }
             }
 
             // دکمه‌ی انتقال به مرحله بعد
@@ -1310,6 +1397,126 @@
             if (e.target.id === 'expert-modal') closeExpertModal();
         });
 
+
+                // ============================================
+        // مدال دعوت مالک
+        // ============================================
+        function openInviteModal() {
+            // پر کردن شماره موبایل از پرونده
+            const mobile = caseData?.previous_owner_phone || '';
+            document.getElementById('invite-mobile').value = mobile;
+            document.getElementById('invite-date').value = '';
+            document.getElementById('invite-time').value = '';
+            document.getElementById('invite-location').value = '';
+            document.getElementById('invite-message').value = '';
+            document.getElementById('invite-modal').classList.add('open');
+        }
+
+        function closeInviteModal() {
+            document.getElementById('invite-modal').classList.remove('open');
+        }
+
+        async function sendInvitation() {
+            const mobile = document.getElementById('invite-mobile').value.trim();
+            const meeting_date_shamsi = document.getElementById('invite-date').value.trim();
+            const meeting_time = document.getElementById('invite-time').value.trim();
+            const meeting_location = document.getElementById('invite-location').value.trim();
+            const message = document.getElementById('invite-message').value.trim();
+
+            if (!mobile) {
+                showToast('شماره موبایل مالک الزامی است', 'error');
+                return;
+            }
+            if (!meeting_date_shamsi) {
+                showToast('تاریخ جلسه الزامی است', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btn-invite-save');
+            btn.disabled = true;
+            btn.textContent = 'در حال ارسال...';
+
+            try {
+                const res = await fetch(`/api/acquisition/${caseId}/invite-owner`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        mobile,
+                        meeting_date_shamsi,
+                        meeting_time,
+                        meeting_location,
+                        message,
+                    })
+                });
+
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'خطا');
+
+                showToast('دعوت‌نامه ارسال شد (Mock SMS)');
+                closeInviteModal();
+                await loadData();
+
+            } catch (error) {
+                showToast(error.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '📱 ارسال دعوت';
+            }
+        }
+
+        document.getElementById('invite-modal')?.addEventListener('click', (e) => {
+            if (e.target.id === 'invite-modal') closeInviteModal();
+        });
+
+
+
+                // ============================================
+        // لیست پیامک‌ها
+        // ============================================
+        async function renderSmsList() {
+            const container = document.getElementById('sms-list');
+            if (!container) return;
+
+            try {
+                const res = await fetch(`/api/sms-log?case_id=${caseId}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (!res.ok) {
+                    container.innerHTML = '<div style="text-align:center; padding:20px; color:#999;">خطا در دریافت پیامک‌ها</div>';
+                    return;
+                }
+
+                const smsList = await res.json();
+
+                if (smsList.length === 0) {
+                    container.innerHTML = '<div style="text-align:center; padding:20px; color:#999;">هنوز پیامکی ارسال نشده</div>';
+                    return;
+                }
+
+                container.innerHTML = smsList.map(s => `
+                    <div style="padding:12px; border:1px solid #e9ecef; border-radius:8px; margin-bottom:8px; background:#f8f9fa;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                            <div style="font-weight:bold; font-size:13px; color:#333;">📱 ${s.mobile || '—'}</div>
+                            <div style="font-size:11px; color:#999;">${s.sent_at_shamsi ? toPersianNumbers(s.sent_at_shamsi) : '—'}</div>
+                        </div>
+                        <div style="font-size:12px; color:#555; line-height:1.6;">${s.message || '—'}</div>
+                        <div style="margin-top:6px;">
+                            <span style="background:#d4edda; color:#155724; padding:2px 8px; border-radius:10px; font-size:10px; font-weight:bold;">${s.status || 'sent'}</span>
+                            <span style="background:#e7f3ff; color:#0066cc; padding:2px 8px; border-radius:10px; font-size:10px; font-weight:bold;">${s.template_key || 'sms'}</span>
+                        </div>
+                    </div>
+                `).join('');
+
+            } catch (error) {
+                console.error('SMS list error:', error);
+                container.innerHTML = '<div style="text-align:center; padding:20px; color:#dc3545;">خطا در دریافت پیامک‌ها</div>';
+            }
+        }
+
             // ============================================
             // شروع
             // ============================================
@@ -1334,6 +1541,125 @@
                 </div>
             </div>
         </div>
+
+        <!-- Modal: دعوت مالک -->
+        <div class="modal-overlay" id="invite-modal">
+            <div class="modal" style="max-width: 600px;">
+                <h3>📱 دعوت مالک به جلسه توافق</h3>
+
+                <div class="form-group">
+                    <label>شماره موبایل مالک <span style="color:#e74c3c;">*</span></label>
+                    <input type="text" id="invite-mobile" dir="ltr" placeholder="۰۹xxxxxxxxx" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif;"/>
+                </div>
+
+                <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr; gap:15px;">
+                    <div class="form-group">
+                        <label>تاریخ جلسه (شمسی) <span style="color:#e74c3c;">*</span></label>
+                        <input type="text" id="invite-date" placeholder="۱۴۰۵/۱۰/۱۵" dir="ltr" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif;"/>
+                    </div>
+                    <div class="form-group">
+                        <label>ساعت جلسه</label>
+                        <input type="text" id="invite-time" placeholder="۱۰:۰۰" dir="ltr" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif;"/>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>مکان جلسه</label>
+                    <input type="text" id="invite-location" placeholder="شهرداری — اتاق جلسات" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif;"/>
+                </div>
+
+                <div class="form-group">
+                    <label>متن پیامک</label>
+                    <textarea id="invite-message" rows="4" placeholder="متن پیامک (اختیاری — پیش‌فرض خودکار)" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif; resize:vertical;"></textarea>
+                </div>
+
+                <div style="background:#e7f3ff; border-right:4px solid #17a2b8; padding:10px 15px; border-radius:6px; margin-bottom:15px; font-size:12px; color:#0c5460;">
+                    📱 <b>Mock SMS:</b> کد پیامک در Console نمایش داده می‌شود (برای تست).
+                </div>
+
+                <div class="modal-actions">
+                    <button class="btn-cancel" onclick="closeInviteModal()">انصراف</button>
+                    <button class="btn-save" id="btn-invite-save" onclick="sendInvitation()">📱 ارسال دعوت</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal: توافق و صورتجلسه -->
+        <div class="modal-overlay" id="negotiation-modal">
+            <div class="modal" style="max-width: 800px;">
+                <h3>📝 ثبت توافق و صورتجلسه</h3>
+
+                <!-- قیمت‌ها -->
+                <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:15px; margin-bottom:15px;">
+                    <div class="form-group">
+                        <label>قیمت کارشناس (ریال)</label>
+                        <input type="number" id="neg-expert-price" readonly style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; background:#f8f9fa; font-family:'Vazirmatn',Tahoma,sans-serif;" dir="ltr"/>
+                    </div>
+                    <div class="form-group">
+                        <label>قیمت توافقی (ریال) <span style="color:#e74c3c;">*</span></label>
+                        <input type="number" id="neg-agreed-price" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif;" dir="ltr"/>
+                    </div>
+                    <div class="form-group">
+                        <label>تفاوت (خودکار)</label>
+                        <input type="number" id="neg-price-difference" readonly style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; background:#f8f9fa; font-family:'Vazirmatn',Tahoma,sans-serif;" dir="ltr"/>
+                    </div>
+                </div>
+
+                <!-- تاریخ و مکان -->
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:15px;">
+                    <div class="form-group">
+                        <label>تاریخ جلسه (شمسی) <span style="color:#e74c3c;">*</span></label>
+                        <input type="text" id="neg-meeting-date" placeholder="۱۴۰۵/۱۰/۱۵" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif;" dir="ltr"/>
+                    </div>
+                    <div class="form-group">
+                        <label>مکان جلسه</label>
+                        <input type="text" id="neg-meeting-location" placeholder="شهرداری — اتاق جلسات" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif;"/>
+                    </div>
+                </div>
+
+                <!-- اعضای کمیته -->
+                <div class="form-group">
+                    <label>اعضای کمیته <span style="color:#e74c3c;">*</span></label>
+                    <div id="committee-members-list" style="max-height:200px; overflow-y:auto; margin-bottom:8px;"></div>
+                    <button type="button" onclick="addCommitteeMember()" style="background:#17a2b8; color:white; border:none; padding:8px 15px; border-radius:6px; cursor:pointer; font-family:'Vazirmatn',Tahoma,sans-serif; font-size:12px;">
+                        ➕ افزودن عضو
+                    </button>
+                </div>
+
+                <!-- متن صورتجلسه -->
+                <div class="form-group">
+                    <label>متن صورتجلسه</label>
+                    <textarea id="neg-minutes-text" rows="4" placeholder="متن صورتجلسه (اختیاری)" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:6px; font-family:'Vazirmatn',Tahoma,sans-serif; resize:vertical;"></textarea>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="btn-cancel" onclick="closeNegotiationModal()">انصراف</button>
+                    <button class="btn-save" id="btn-neg-save" onclick="saveNegotiation()">📝 ذخیره توافق</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal: رأی‌گیری شورا -->
+        <div class="modal-overlay" id="council-vote-modal">
+            <div class="modal" style="max-width: 800px;">
+                <h3>🗳️ رأی‌گیری شورای شهر</h3>
+
+                <div id="council-vote-summary"></div>
+
+                <div class="form-group">
+                    <label>آرای اعضای شورا</label>
+                    <div id="council-vote-members" style="max-height:400px; overflow-y:auto;">
+                        <div style="text-align:center; padding:20px; color:#999;">در حال بارگذاری...</div>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button class="btn-cancel" onclick="closeCouncilVoteModal()">انصراف</button>
+                    <button class="btn-save" id="btn-council-vote-save" onclick="submitCouncilVote()">🗳️ ثبت رأی‌ها</button>
+                </div>
+            </div>
+        </div>
+
 
     </body>
 </html>

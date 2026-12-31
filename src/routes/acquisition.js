@@ -533,5 +533,830 @@ export async function handleAcquisition(request, env, ctx, url) {
     }
   }
 
+    // ============================================
+  // POST: دعوت مالک (مرحله ۳ — Mock SMS)
+  // ============================================
+  if (
+    url.pathname.match(/^\/api\/acquisition\/\d+\/invite-owner$/) &&
+    request.method === "POST"
+  ) {
+    try {
+      const auth = await requireAuth(request, env);
+      if (!auth.ok) return auth.response;
+
+      const id = url.pathname.split("/")[3];
+      const body = await request.json();
+      const { mobile, meeting_date_shamsi, meeting_time, meeting_location, message } = body;
+
+      if (!mobile) {
+        return jsonError("شماره موبایل مالک الزامی است", 400);
+      }
+
+      if (!meeting_date_shamsi) {
+        return jsonError("تاریخ جلسه الزامی است", 400);
+      }
+
+      // چک: پرونده توی مرحله ۳ هست؟
+      const caseData = await env.DB.prepare(
+        "SELECT current_stage, property_title FROM acquisition_cases WHERE id = ?"
+      )
+        .bind(id)
+        .first();
+
+      if (!caseData) return jsonError("پرونده یافت نشد", 404);
+
+      if (caseData.current_stage !== 3) {
+        return jsonError(
+          `این عملیات فقط در مرحله ۳ (دعوت مالک) مجاز است. مرحله فعلی: ${caseData.current_stage}`,
+          400
+        );
+      }
+
+      const nowShamsi = toShamsi(new Date());
+
+      // متن پیامک پیش‌فرض
+      const smsText = message || `جناب مالک محترم، به استناد پرونده تملک «${caseData.property_title}»، به جلسه توافق در تاریخ ${meeting_date_shamsi} ساعت ${meeting_time || "۱۰:۰۰"} در ${meeting_location || "شهرداری"} دعوت می‌شوید.`;
+
+      // ۱. ثبت در sms_log (Mock)
+      const smsResult = await env.DB.prepare(
+        `INSERT INTO sms_log 
+         (mobile, message, message_type, provider, status, case_id, template_key, sent_at_shamsi, entity_type, entity_id)
+         VALUES (?, ?, 'invitation', 'mock', 'sent', ?, 'owner_invitation', ?, 'acquisition_case', ?)`
+      )
+        .bind(mobile, smsText, id, nowShamsi, id)
+        .run();
+
+      // ۲. Mock SMS — نمایش در Console
+      console.log(`📱 [MOCK SMS] دعوت مالک به ${mobile}:`);
+      console.log(`   ${smsText}`);
+
+      // ۳. ثبت در گردش کار
+      await logWorkflow(env, id, 3, "owner_invited", auth.userData, {
+        mobile,
+        meeting_date_shamsi,
+        meeting_time: meeting_time || null,
+        meeting_location: meeting_location || null,
+        sms_id: smsResult.meta.last_row_id,
+      });
+
+      ctx.waitUntil(
+        logAction(
+          env,
+          request,
+          auth.userData,
+          "acquisition_owner_invited",
+          "acquisition_cases",
+          parseInt(id),
+          { mobile, meeting_date_shamsi }
+        )
+      );
+
+      return jsonOk({
+        success: true,
+        sms_id: smsResult.meta.last_row_id,
+        mock_sms: smsText,
+      });
+    } catch (error) {
+      console.error("acquisition invite-owner error:", error);
+      return jsonError(error.message, 500);
+    }
+  }
+
+    // ============================================
+  // GET: تاریخچه پیامک‌های یک پرونده
+  // ============================================
+  if (
+    url.pathname === "/api/sms-log" &&
+    request.method === "GET"
+  ) {
+    try {
+      const auth = await requireAuth(request, env);
+      if (!auth.ok) return auth.response;
+
+      const caseId = url.searchParams.get("case_id");
+
+      let query = "SELECT * FROM sms_log WHERE case_id IS NOT NULL";
+      const params = [];
+
+      if (caseId) {
+        query += " AND case_id = ?";
+        params.push(parseInt(caseId));
+      }
+
+      query += " ORDER BY id DESC LIMIT 100";
+
+      const items = await env.DB.prepare(query).bind(...params).all();
+      return jsonOk(items.results);
+    } catch (error) {
+      console.error("sms-log GET error:", error);
+      return jsonError(error.message, 500);
+    }
+  }
+
+    // ============================================
+  // POST: ثبت توافق و صورتجلسه (مرحله ۴)
+  // ============================================
+  if (
+    url.pathname.match(/^\/api\/acquisition\/\d+\/negotiation$/) &&
+    request.method === "POST"
+  ) {
+    try {
+      const auth = await requireAuth(request, env);
+      if (!auth.ok) return auth.response;
+
+      const id = url.pathname.split("/")[3];
+      const body = await request.json();
+      const {
+        agreed_price,
+        meeting_date_shamsi,
+        meeting_location,
+        committee_members,
+        minutes_text,
+      } = body;
+
+      if (!agreed_price || agreed_price <= 0) {
+        return jsonError("قیمت توافقی الزامی است", 400);
+      }
+
+      // چک: پرونده توی مرحله ۴ هست؟
+      const caseData = await env.DB.prepare(
+        "SELECT current_stage, expert_price, property_title FROM acquisition_cases WHERE id = ?"
+      )
+        .bind(id)
+        .first();
+
+      if (!caseData) return jsonError("پرونده یافت نشد", 404);
+
+      if (caseData.current_stage !== 4) {
+        return jsonError(
+          `این عملیات فقط در مرحله ۴ (توافق و صورتجلسه) مجاز است. مرحله فعلی: ${caseData.current_stage}`,
+          400
+        );
+      }
+
+      const expertPrice = parseFloat(caseData.expert_price) || 0;
+      const agreedPrice = parseFloat(agreed_price);
+      const priceDifference = agreedPrice - expertPrice;
+
+      const nowShamsi = toShamsi(new Date());
+
+      // ۱. ذخیره در acquisition_cases
+      await env.DB.prepare(
+        `UPDATE acquisition_cases SET
+          agreed_price = ?,
+          price_difference = ?,
+          final_price = ?,
+          updated_at_shamsi = ?
+         WHERE id = ?`
+      )
+        .bind(agreedPrice, priceDifference, agreedPrice, nowShamsi, id)
+        .run();
+
+      // ۲. ثبت اعضای کمیته در acquisition_signatures (اگه آرایه باشه)
+      if (Array.isArray(committee_members) && committee_members.length > 0) {
+        for (const member of committee_members) {
+          if (!member.name) continue;
+          await env.DB.prepare(
+            `INSERT INTO acquisition_signatures
+             (case_id, stage, signer_type, signer_name, is_approved, signed_at_shamsi)
+             VALUES (?, 4, 'committee', ?, ?, ?)`
+          )
+            .bind(id, member.name, member.signed ? 1 : 0, nowShamsi)
+            .run();
+        }
+      }
+
+      // ۳. ثبت در گردش کار
+      await logWorkflow(env, id, 4, "negotiated", auth.userData, {
+        agreed_price: agreedPrice,
+        expert_price: expertPrice,
+        price_difference: priceDifference,
+        meeting_date_shamsi: meeting_date_shamsi || null,
+        meeting_location: meeting_location || null,
+        committee_count: Array.isArray(committee_members) ? committee_members.length : 0,
+        minutes_text: minutes_text ? minutes_text.substring(0, 200) : null,
+      });
+
+      ctx.waitUntil(
+        logAction(
+          env,
+          request,
+          auth.userData,
+          "acquisition_negotiated",
+          "acquisition_cases",
+          parseInt(id),
+          { agreed_price: agreedPrice, price_difference: priceDifference }
+        )
+      );
+
+      return jsonOk({
+        success: true,
+        agreed_price: agreedPrice,
+        price_difference: priceDifference,
+      });
+    } catch (error) {
+      console.error("acquisition negotiation error:", error);
+      return jsonError(error.message, 500);
+    }
+  }
+
+    // ============================================
+  // POST: ارسال به شهردار (مرحله ۵)
+  // ============================================
+  if (
+    url.pathname.match(/^\/api\/acquisition\/\d+\/send-to-mayor$/) &&
+    request.method === "POST"
+  ) {
+    try {
+      const auth = await requireAuth(request, env);
+      if (!auth.ok) return auth.response;
+
+      const id = url.pathname.split("/")[3];
+
+      // چک: پرونده توی مرحله ۵ هست؟
+      const caseData = await env.DB.prepare(
+        "SELECT current_stage, current_status, agreed_price, property_title FROM acquisition_cases WHERE id = ?"
+      )
+        .bind(id)
+        .first();
+
+      if (!caseData) return jsonError("پرونده یافت نشد", 404);
+
+      if (caseData.current_stage !== 5) {
+        return jsonError(
+          `این عملیات فقط در مرحله ۵ (امضای شهردار) مجاز است. مرحله فعلی: ${caseData.current_stage}`,
+          400
+        );
+      }
+
+      const nowShamsi = toShamsi(new Date());
+
+      // به‌روزرسانی: مسئول = mayor
+      await env.DB.prepare(
+        `UPDATE acquisition_cases SET
+          current_assignee_role = 'mayor',
+          current_status = 'pending',
+          updated_at_shamsi = ?
+         WHERE id = ?`
+      )
+        .bind(nowShamsi, id)
+        .run();
+
+      // ثبت در گردش کار
+      await logWorkflow(env, id, 5, "sent_to_mayor", auth.userData, {
+        agreed_price: caseData.agreed_price,
+        property_title: caseData.property_title,
+      });
+
+      return jsonOk({
+        success: true,
+        message: "پرونده به شهردار ارسال شد",
+      });
+    } catch (error) {
+      console.error("acquisition send-to-mayor error:", error);
+      return jsonError(error.message, 500);
+    }
+  }
+
+    // ============================================
+  // POST: امضای شهردار (مرحله ۵ → ۶)
+  // ============================================
+  if (
+    url.pathname.match(/^\/api\/acquisition\/\d+\/mayor-approve$/) &&
+    request.method === "POST"
+  ) {
+    try {
+      const auth = await requireAuth(request, env);
+      if (!auth.ok) return auth.response;
+
+      const id = url.pathname.split("/")[3];
+      const body = await request.json();
+      const { comment } = body || {};
+
+      // چک: پرونده توی مرحله ۵ هست؟
+      const caseData = await env.DB.prepare(
+        "SELECT current_stage, current_status, property_title FROM acquisition_cases WHERE id = ?"
+      )
+        .bind(id)
+        .first();
+
+      if (!caseData) return jsonError("پرونده یافت نشد", 404);
+
+      if (caseData.current_stage !== 5) {
+        return jsonError(
+          `این عملیات فقط در مرحله ۵ (امضای شهردار) مجاز است. مرحله فعلی: ${caseData.current_stage}`,
+          400
+        );
+      }
+
+      // چک: کاربر شهردار یا admin هست؟
+      if (!["admin", "mayor"].includes(auth.userData.role)) {
+        return jsonError("فقط شهردار یا مدیر سیستم می‌تواند امضا کند", 403);
+      }
+
+      const nowShamsi = toShamsi(new Date());
+
+      // ۱. ثبت امضا
+      await env.DB.prepare(
+        `INSERT INTO acquisition_signatures
+         (case_id, stage, signer_type, signer_user_id, signer_name, is_approved, signed_at_shamsi)
+         VALUES (?, 5, 'mayor', ?, ?, 1, ?)`
+      )
+        .bind(id, auth.userData.userId, auth.userData.username, nowShamsi)
+        .run();
+
+      // ۲. به‌روزرسانی پرونده → مرحله ۶
+      await env.DB.prepare(
+        `UPDATE acquisition_cases SET
+          current_stage = 6,
+          current_status = 'pending',
+          current_assignee_role = 'council_secretary',
+          updated_at_shamsi = ?
+         WHERE id = ?`
+      )
+        .bind(nowShamsi, id)
+        .run();
+
+      // ۳. ثبت در گردش کار
+      await logWorkflow(env, id, 5, "mayor_approved", auth.userData, {
+        comment: comment || null,
+        property_title: caseData.property_title,
+      });
+
+      ctx.waitUntil(
+        logAction(
+          env,
+          request,
+          auth.userData,
+          "acquisition_mayor_approved",
+          "acquisition_cases",
+          parseInt(id),
+          { comment }
+        )
+      );
+
+      return jsonOk({
+        success: true,
+        current_stage: 6,
+        message: "امضای شهردار ثبت شد — پرونده به دبیرخانه شورا ارسال شد",
+      });
+    } catch (error) {
+      console.error("acquisition mayor-approve error:", error);
+      return jsonError(error.message, 500);
+    }
+  }
+
+    // ============================================
+  // POST: ارسال به اعضای شورا (مرحله ۶ → ۷)
+  // ============================================
+  if (
+    url.pathname.match(/^\/api\/acquisition\/\d+\/send-to-council$/) &&
+    request.method === "POST"
+  ) {
+    try {
+      const auth = await requireAuth(request, env);
+      if (!auth.ok) return auth.response;
+
+      const id = url.pathname.split("/")[3];
+
+      // چک: پرونده توی مرحله ۶ هست؟
+      const caseData = await env.DB.prepare(
+        "SELECT current_stage, current_status, property_title, agreed_price FROM acquisition_cases WHERE id = ?"
+      )
+        .bind(id)
+        .first();
+
+      if (!caseData) return jsonError("پرونده یافت نشد", 404);
+
+      if (caseData.current_stage !== 6) {
+        return jsonError(
+          `این عملیات فقط در مرحله ۶ (دبیرخانه شورا) مجاز است. مرحله فعلی: ${caseData.current_stage}`,
+          400
+        );
+      }
+
+      const nowShamsi = toShamsi(new Date());
+
+      // به‌روزرسانی: مرحله ۷، مسئول = council_member
+      await env.DB.prepare(
+        `UPDATE acquisition_cases SET
+          current_stage = 7,
+          current_status = 'pending',
+          current_assignee_role = 'council_member',
+          updated_at_shamsi = ?
+         WHERE id = ?`
+      )
+        .bind(nowShamsi, id)
+        .run();
+
+      // ثبت در گردش کار
+      await logWorkflow(env, id, 6, "sent_to_council", auth.userData, {
+        property_title: caseData.property_title,
+        agreed_price: caseData.agreed_price,
+      });
+
+      ctx.waitUntil(
+        logAction(
+          env,
+          request,
+          auth.userData,
+          "acquisition_sent_to_council",
+          "acquisition_cases",
+          parseInt(id),
+          {}
+        )
+      );
+
+      return jsonOk({
+        success: true,
+        current_stage: 7,
+        message: "پرونده به اعضای شورا ارسال شد — در انتظار رأی‌گیری",
+      });
+    } catch (error) {
+      console.error("acquisition send-to-council error:", error);
+      return jsonError(error.message, 500);
+    }
+  }
+
+    // ============================================
+  // GET: لیست اعضای شورا (برای رأی‌گیری)
+  // ============================================
+  if (
+    url.pathname.match(/^\/api\/acquisition\/\d+\/council-members$/) &&
+    request.method === "GET"
+  ) {
+    try {
+      const auth = await requireAuth(request, env);
+      if (!auth.ok) return auth.response;
+
+      const members = await env.DB.prepare(
+        "SELECT id, full_name, position, position_order FROM council_members WHERE is_active = 1 ORDER BY position_order, id"
+      ).all();
+
+      // حد نصاب
+      const total = members.results.length;
+      const required = Math.floor(total / 2) + 1;
+
+      // رأی‌های فعلی این پرونده
+      const id = url.pathname.split("/")[3];
+      const votes = await env.DB.prepare(
+        "SELECT * FROM council_votes WHERE case_id = ?"
+      )
+        .bind(id)
+        .all();
+
+      const votesByMember = {};
+      for (const v of votes.results) {
+        votesByMember[v.council_member_id] = v;
+      }
+
+      const enriched = members.results.map(m => ({
+        ...m,
+        current_vote: votesByMember[m.id] || null,
+      }));
+
+      return jsonOk({
+        members: enriched,
+        total_members: total,
+        required_votes: required,
+      });
+    } catch (error) {
+      console.error("acquisition council-members error:", error);
+      return jsonError(error.message, 500);
+    }
+  }
+
+    // ============================================
+  // POST: ثبت رأی‌های شورا (مرحله ۷)
+  // ============================================
+  if (
+    url.pathname.match(/^\/api\/acquisition\/\d+\/council-vote$/) &&
+    request.method === "POST"
+  ) {
+    try {
+      const auth = await requireAuth(request, env);
+      if (!auth.ok) return auth.response;
+
+      const id = url.pathname.split("/")[3];
+      const body = await request.json();
+      const { votes } = body; // آرایه: [{ council_member_id, vote, comment }]
+
+      if (!Array.isArray(votes) || votes.length === 0) {
+        return jsonError("لیست رأی‌ها خالی است", 400);
+      }
+
+      // چک: پرونده توی مرحله ۷ هست؟
+      const caseData = await env.DB.prepare(
+        "SELECT current_stage, current_status, property_title FROM acquisition_cases WHERE id = ?"
+      )
+        .bind(id)
+        .first();
+
+      if (!caseData) return jsonError("پرونده یافت نشد", 404);
+
+      if (caseData.current_stage !== 7) {
+        return jsonError(
+          `این عملیات فقط در مرحله ۷ (رأی‌گیری شورا) مجاز است. مرحله فعلی: ${caseData.current_stage}`,
+          400
+        );
+      }
+
+      const nowShamsi = toShamsi(new Date());
+
+      // ۱. حذف رأی‌های قبلی (اگه دوباره رأی‌گیری می‌شه)
+      await env.DB.prepare("DELETE FROM council_votes WHERE case_id = ?")
+        .bind(id)
+        .run();
+
+      // ۲. ثبت رأی‌های جدید
+      let approveCount = 0;
+      let rejectCount = 0;
+      let abstainCount = 0;
+
+      for (const v of votes) {
+        if (!v.council_member_id || !v.vote) continue;
+
+        // گرفتن نام عضو
+        const member = await env.DB.prepare(
+          "SELECT full_name FROM council_members WHERE id = ?"
+        )
+          .bind(v.council_member_id)
+          .first();
+
+        await env.DB.prepare(
+          `INSERT INTO council_votes
+           (case_id, council_member_id, member_name, vote, comment, voted_at_shamsi)
+           VALUES (?, ?, ?, ?, ?, ?)`
+        )
+          .bind(
+            id,
+            v.council_member_id,
+            member ? member.full_name : null,
+            v.vote,
+            v.comment || null,
+            nowShamsi
+          )
+          .run();
+
+        if (v.vote === "approve") approveCount++;
+        else if (v.vote === "reject") rejectCount++;
+        else if (v.vote === "abstain") abstainCount++;
+      }
+
+      // ۳. محاسبه حد نصاب
+      const totalMembers = await env.DB.prepare(
+        "SELECT COUNT(*) as count FROM council_members WHERE is_active = 1"
+      ).first();
+
+      const total = totalMembers?.count || 0;
+      const required = Math.floor(total / 2) + 1;
+
+      const approved = approveCount >= required;
+
+      // ۴. به‌روزرسانی پرونده
+      if (approved) {
+        // تصویب → مرحله ۸ (هیئت تطبیق)
+        await env.DB.prepare(
+          `UPDATE acquisition_cases SET
+            current_stage = 8,
+            current_status = 'pending',
+            current_assignee_role = 'governor',
+            deadline_shamsi = ?,
+            updated_at_shamsi = ?
+           WHERE id = ?`
+        )
+          .bind(addDaysToShamsi(toShamsi(new Date()), 15), nowShamsi, id)
+          .run();
+      } else {
+        // رد
+        await env.DB.prepare(
+          `UPDATE acquisition_cases SET
+            current_status = 'rejected',
+            updated_at_shamsi = ?
+           WHERE id = ?`
+        )
+          .bind(nowShamsi, id)
+          .run();
+      }
+
+      // ۵. ثبت در گردش کار
+      await logWorkflow(env, id, 7, approved ? "council_approved" : "council_rejected", auth.userData, {
+        approve_count: approveCount,
+        reject_count: rejectCount,
+        abstain_count: abstainCount,
+        total_members: total,
+        required_votes: required,
+        result: approved ? "approved" : "rejected",
+        property_title: caseData.property_title,
+      });
+
+      ctx.waitUntil(
+        logAction(
+          env,
+          request,
+          auth.userData,
+          approved ? "acquisition_council_approved" : "acquisition_council_rejected",
+          "acquisition_cases",
+          parseInt(id),
+          { approve: approveCount, reject: rejectCount, abstain: abstainCount, required }
+        )
+      );
+
+      return jsonOk({
+        success: true,
+        approved,
+        approve_count: approveCount,
+        reject_count: rejectCount,
+        abstain_count: abstainCount,
+        total_members: total,
+        required_votes: required,
+        current_stage: approved ? 8 : 7,
+        message: approved
+          ? `شورا تصویب کرد (${approveCount} از ${required} رأی موافق) — پرونده به هیئت تطبیق ارسال شد`
+          : `شورا رد کرد (${approveCount} از ${required} رأی موافق)`,
+      });
+    } catch (error) {
+      console.error("acquisition council-vote error:", error);
+      return jsonError(error.message, 500);
+    }
+  }
+
+    // ============================================
+  // POST: امضای فرماندار (مرحله ۸ → ۹)
+  // ============================================
+  if (
+    url.pathname.match(/^\/api\/acquisition\/\d+\/governor-approve$/) &&
+    request.method === "POST"
+  ) {
+    try {
+      const auth = await requireAuth(request, env);
+      if (!auth.ok) return auth.response;
+
+      const id = url.pathname.split("/")[3];
+      const body = await request.json();
+      const { comment } = body || {};
+
+      const caseData = await env.DB.prepare(
+        "SELECT current_stage, current_status, property_title FROM acquisition_cases WHERE id = ?"
+      )
+        .bind(id)
+        .first();
+
+      if (!caseData) return jsonError("پرونده یافت نشد", 404);
+
+      if (caseData.current_stage !== 8) {
+        return jsonError(
+          `این عملیات فقط در مرحله ۸ (هیئت تطبیق) مجاز است. مرحله فعلی: ${caseData.current_stage}`,
+          400
+        );
+      }
+
+      // چک: کاربر فرماندار یا admin؟
+      if (!["admin", "governor"].includes(auth.userData.role)) {
+        return jsonError("فقط فرماندار یا مدیر سیستم می‌تواند امضا کند", 403);
+      }
+
+      const nowShamsi = toShamsi(new Date());
+
+      // ۱. ثبت امضا
+      await env.DB.prepare(
+        `INSERT INTO acquisition_signatures
+         (case_id, stage, signer_type, signer_user_id, signer_name, is_approved, signed_at_shamsi)
+         VALUES (?, 8, 'governor', ?, ?, 1, ?)`
+      )
+        .bind(id, auth.userData.userId, auth.userData.username, nowShamsi)
+        .run();
+
+      // ۲. به‌روزرسانی پرونده → مرحله ۹
+      await env.DB.prepare(
+        `UPDATE acquisition_cases SET
+          current_stage = 9,
+          current_status = 'approved',
+          current_assignee_role = 'mayor',
+          updated_at_shamsi = ?
+         WHERE id = ?`
+      )
+        .bind(nowShamsi, id)
+        .run();
+
+      // ۳. ثبت در گردش کار
+      await logWorkflow(env, id, 8, "governor_approved", auth.userData, {
+        comment: comment || null,
+        property_title: caseData.property_title,
+      });
+
+      ctx.waitUntil(
+        logAction(
+          env,
+          request,
+          auth.userData,
+          "acquisition_governor_approved",
+          "acquisition_cases",
+          parseInt(id),
+          { comment }
+        )
+      );
+
+      return jsonOk({
+        success: true,
+        current_stage: 9,
+        message: "امضای فرماندار ثبت شد — پرونده تصویب شد و به شهردار ارسال شد",
+      });
+    } catch (error) {
+      console.error("acquisition governor-approve error:", error);
+      return jsonError(error.message, 500);
+    }
+  }
+
+    // ============================================
+  // POST: ایراد هیئت تطبیق (مرحله ۸ → برگشت به دبیرخانه)
+  // ============================================
+  if (
+    url.pathname.match(/^\/api\/acquisition\/\d+\/governor-objection$/) &&
+    request.method === "POST"
+  ) {
+    try {
+      const auth = await requireAuth(request, env);
+      if (!auth.ok) return auth.response;
+
+      const id = url.pathname.split("/")[3];
+      const body = await request.json();
+      const { reason } = body || {};
+
+      if (!reason || !reason.trim()) {
+        return jsonError("دلیل ایراد الزامی است", 400);
+      }
+
+      const caseData = await env.DB.prepare(
+        "SELECT current_stage, current_status, property_title FROM acquisition_cases WHERE id = ?"
+      )
+        .bind(id)
+        .first();
+
+      if (!caseData) return jsonError("پرونده یافت نشد", 404);
+
+      if (caseData.current_stage !== 8) {
+        return jsonError(
+          `این عملیات فقط در مرحله ۸ (هیئت تطبیق) مجاز است. مرحله فعلی: ${caseData.current_stage}`,
+          400
+        );
+      }
+
+      if (!["admin", "governor"].includes(auth.userData.role)) {
+        return jsonError("فقط فرماندار یا مدیر سیستم می‌تواند ایراد بگیرد", 403);
+      }
+
+      const nowShamsi = toShamsi(new Date());
+
+      // ۱. ثبت امضا (رد)
+      await env.DB.prepare(
+        `INSERT INTO acquisition_signatures
+         (case_id, stage, signer_type, signer_user_id, signer_name, is_approved, signed_at_shamsi)
+         VALUES (?, 8, 'governor', ?, ?, 0, ?)`
+      )
+        .bind(id, auth.userData.userId, auth.userData.username, nowShamsi)
+        .run();
+
+      // ۲. به‌روزرسانی پرونده → برگشت به دبیرخانه (مرحله ۶)
+      await env.DB.prepare(
+        `UPDATE acquisition_cases SET
+          current_stage = 6,
+          current_status = 'objection',
+          current_assignee_role = 'council_secretary',
+          updated_at_shamsi = ?
+         WHERE id = ?`
+      )
+        .bind(nowShamsi, id)
+        .run();
+
+      // ۳. ثبت در گردش کار
+      await logWorkflow(env, id, 8, "governor_objection", auth.userData, {
+        reason: reason,
+        property_title: caseData.property_title,
+      });
+
+      ctx.waitUntil(
+        logAction(
+          env,
+          request,
+          auth.userData,
+          "acquisition_governor_objection",
+          "acquisition_cases",
+          parseInt(id),
+          { reason }
+        )
+      );
+
+      return jsonOk({
+        success: true,
+        current_stage: 6,
+        message: "ایراد هیئت تطبیق ثبت شد — پرونده به دبیرخانه شورا برگشت",
+      });
+    } catch (error) {
+      console.error("acquisition governor-objection error:", error);
+      return jsonError(error.message, 500);
+    }
+  }
+
   return null;
 }

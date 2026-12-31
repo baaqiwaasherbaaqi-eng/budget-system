@@ -13,3 +13,7 @@ JWT_SECRET = "my-secret-key-123"
 [assets]
 directory = "./public"
 binding = "ASSETS"
+
+# ✅ جدید: Cron Trigger — هر روز ۲۰:۳۰ UTC (۰۰:۰۰ Tehran)
+[triggers]
+crons = ["30 20 * * *"]

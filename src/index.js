@@ -3,6 +3,7 @@
 // ============================================
 
 import { corsHeaders, handleOptions } from "./middleware/cors.js";
+import { toShamsi } from "./date.js";
 
 // Routes
 import { handleAuth } from "./routes/auth.js";
@@ -52,14 +53,14 @@ const routes = [
 
   // Persons — خاص‌تر اول
   { prefix: "/api/persons/import", handler: handlePersonImport },
-  { prefix: "/api/persons", handler: handlePersonUsers },          // create-user, user-status, fix-user
-  { prefix: "/api/persons", handler: handlePersonOrganizations },  // /persons/:id/organizations
-  { prefix: "/api/persons", handler: handlePersons },              // عمومی
+  { prefix: "/api/persons", handler: handlePersonUsers },
+  { prefix: "/api/persons", handler: handlePersonOrganizations },
+  { prefix: "/api/persons", handler: handlePersons },
 
   // Person Types
   { prefix: "/api/person-types", handler: handlePersonTypes },
 
-  // Person Organizations (برای /api/person-organizations/*)
+  // Person Organizations
   { prefix: "/api/person-organizations", handler: handlePersonOrganizations },
 
   // Budget Lines
@@ -94,14 +95,14 @@ const routes = [
   { prefix: "/api/me", handler: handlePermissions },
 
   // Employees — خاص‌تر اول
-  { prefix: "/api/employees", handler: handleDecrees },      // /employees/:id/decrees
-  { prefix: "/api/employees", handler: handleDependents },   // /employees/:id/dependents
-  { prefix: "/api/employees", handler: handleEmployees },    // عمومی
+  { prefix: "/api/employees", handler: handleDecrees },
+  { prefix: "/api/employees", handler: handleDependents },
+  { prefix: "/api/employees", handler: handleEmployees },
 
-  // Dependents (برای /api/dependents/:id)
+  // Dependents
   { prefix: "/api/dependents", handler: handleDependents },
 
-  // Decrees (برای /api/decrees/*  و /api/decree-items)
+  // Decrees
   { prefix: "/api/decrees", handler: handleDecrees },
   { prefix: "/api/decree-items", handler: handleDecrees },
 
@@ -109,8 +110,8 @@ const routes = [
   { prefix: "/api/signatures", handler: handleSignatures },
 
   // Payroll — خاص‌تر اول
-  { prefix: "/api/employees", handler: handleLoans },       // /employees/:id/loans
-  { prefix: "/api/employees", handler: handleDeductions },  // /employees/:id/deductions
+  { prefix: "/api/employees", handler: handleLoans },
+  { prefix: "/api/employees", handler: handleDeductions },
   { prefix: "/api/payroll", handler: handlePayroll },
 
   // Council Members
@@ -129,18 +130,17 @@ const routes = [
   // Operational
   { prefix: "/api/operational", handler: handleOperational },
 
+  // Real Estate
+  { prefix: "/api/real-estate", handler: handleRealEstate },
 
+  // Acquisition
+  { prefix: "/api/acquisition", handler: handleAcquisition },
 
-{ prefix: "/api/real-estate", handler: handleRealEstate },
-
-{ prefix: "/api/acquisition", handler: handleAcquisition },
-
-  // Base Data
-  { prefix: "/api/base-data", handler: handleBaseData },
-
+  // Official Experts
   { prefix: "/api/official-experts", handler: handleOfficialExperts },
 
-
+  // Base Data (آخر — چون prefix عمومی)
+  { prefix: "/api/base-data", handler: handleBaseData },
 ];
 
 // ============================================
@@ -192,6 +192,13 @@ const staticPaths = [
   "/acquisition-detail.html",
   "/inbox.html",
   "/official-experts.html",
+  "/acquisition-detail-negotiation.js",
+  "/acquisition-detail-mayor.js",
+  "/acquisition-detail-council.js",
+  "/acquisition-detail-council-vote.js",
+  "/acquisition-detail-governor.js",
+  "/acquisition-detail-auto-approve.js",
+    "/acquisition-detail-auto-approve.js",
 ];
 
 // ============================================
@@ -218,7 +225,7 @@ export default {
       // ۱. Route handlers (به ترتیب اولویت)
       // ============================================
       for (const r of routes) {
-       if (url.pathname.startsWith(r.prefix)) {
+        if (url.pathname.startsWith(r.prefix)) {
           const res = await r.handler(request, env, ctx, url);
           if (res) return res;
         }
@@ -244,6 +251,84 @@ export default {
         status: 500,
         headers: corsHeaders,
       });
+    }
+  },
+
+  // ============================================
+  // ✅ جدید: Cron Trigger — تصویب خودکار (مرحله ۹)
+  // ============================================
+  async scheduled(event, env, ctx) {
+    console.log("⏰ Cron Trigger started:", event.cron);
+
+    try {
+      const todayShamsi = toShamsi(new Date());
+
+      // پیدا کردن پرونده‌های مرحله ۸ که مهلتشون گذشته
+      const expiredCases = await env.DB.prepare(
+        `SELECT id, property_title, deadline_shamsi 
+         FROM acquisition_cases 
+         WHERE current_stage = 8 
+           AND current_status = 'pending'
+           AND deadline_shamsi IS NOT NULL
+           AND deadline_shamsi < ?`
+      )
+        .bind(todayShamsi)
+        .all();
+
+      console.log(`📋 Found ${expiredCases.results.length} expired cases`);
+
+      for (const caseData of expiredCases.results) {
+        try {
+          const nowShamsi = toShamsi(new Date());
+
+          // ۱. به‌روزرسانی → مرحله ۹ (تصویب خودکار)
+          await env.DB.prepare(
+            `UPDATE acquisition_cases SET
+              current_stage = 9,
+              current_status = 'auto_approved',
+              current_assignee_role = 'mayor',
+              updated_at_shamsi = ?
+             WHERE id = ?`
+          )
+            .bind(nowShamsi, caseData.id)
+            .run();
+
+          // ۲. ثبت امضای خودکار
+          await env.DB.prepare(
+            `INSERT INTO acquisition_signatures
+             (case_id, stage, signer_type, signer_name, is_approved, signed_at_shamsi)
+             VALUES (?, 8, 'governor_auto', 'تصویب خودکار (مهلت ۱۵ روز)', 1, ?)`
+          )
+            .bind(caseData.id, nowShamsi)
+            .run();
+
+          // ۳. ثبت در گردش کار
+          await env.DB.prepare(
+            `INSERT INTO acquisition_workflow
+             (case_id, stage, action, actor_user_id, actor_role, actor_name, details, created_at_shamsi)
+             VALUES (?, 8, 'auto_approved', NULL, 'system', 'سیستم', ?, ?)`
+          )
+            .bind(
+              caseData.id,
+              JSON.stringify({
+                property_title: caseData.property_title,
+                deadline_shamsi: caseData.deadline_shamsi,
+                auto_approved_at: nowShamsi,
+                reason: "مهلت ۱۵ روزه هیئت تطبیق بدون تصمیم سپری شد",
+              }),
+              nowShamsi
+            )
+            .run();
+
+          console.log(`✅ Auto-approved case #${caseData.id} (${caseData.property_title})`);
+        } catch (caseError) {
+          console.error(`❌ Error auto-approving case #${caseData.id}:`, caseError);
+        }
+      }
+
+      console.log("⏰ Cron Trigger completed");
+    } catch (error) {
+      console.error("⏰ Cron Trigger error:", error);
     }
   },
 };

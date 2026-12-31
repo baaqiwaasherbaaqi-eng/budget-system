@@ -33,6 +33,22 @@ export const STATUSES = {
  */
 export async function logWorkflow(env, caseId, stage, action, actor, details = {}) {
   const nowShamsi = toShamsi(new Date());
+
+  // ✅ جدید: اگه full_name نداریم، از users بگیر
+  let actorName = actor?.fullName || actor?.username || null;
+  if (actor?.userId && !actor?.fullName) {
+    try {
+      const user = await env.DB.prepare(
+        "SELECT full_name FROM users WHERE id = ?"
+      )
+        .bind(actor.userId)
+        .first();
+      if (user && user.full_name) {
+        actorName = user.full_name;
+      }
+    } catch (e) {}
+  }
+
   await env.DB.prepare(
     `INSERT INTO acquisition_workflow 
      (case_id, stage, action, actor_user_id, actor_role, actor_name, details, created_at_shamsi)
@@ -44,7 +60,7 @@ export async function logWorkflow(env, caseId, stage, action, actor, details = {
       action,
       actor?.userId || null,
       actor?.role || null,
-      actor?.username || actor?.fullName || null,
+      actorName,
       JSON.stringify(details),
       nowShamsi
     )
