@@ -809,6 +809,80 @@ markdown
     src/routes/acquisition.js — import { toShamsi, addDaysToShamsi } from "../date.js"
 
 
+### 🔧 تغییرات و رفع باگ‌ها (1405/10/10)
+
+#### ۱. `auth.js` + `routes/auth.js` — جداسازی
+- **`src/auth.js`**: `hashPassword`, `verifyPassword`, `generateToken`, `verifyToken` (helpers)
+  - توکن ۲ بخشی: `encodedPayload.signature`
+  - `verifyToken`: `token.split('.')` → `[encodedPayload, signature]`
+- **`src/routes/auth.js`**: `handleAuth` (route handler — login + OTP)
+
+#### ۲. `inbox` — `admin` همه‌چیز
+- `src/routes/acquisition.js` → `inbox`:
+  - `admin` → همه‌ی پرونده‌ها
+  - بقیه → `current_assignee_user_id` یا `current_assignee_role`
+
+#### ۳. `base-info.html` — «سامانه املاک» با children
+- `allSections` → «سامانه املاک» → `children` (۴ زیرمنو)
+- `renderSections` → `openCardMenu` (مثل `dashboard.html`)
+
+#### ۴. `acquisition-detail.html` — رفع مدال
+- CSS `.modal-overlay.open { display: flex; }` + `.modal { ... }` اضافه شد
+
+#### ۵. `acquisition-detail.html` — تاریخ‌ها و متن‌ها
+- `toPersianNumbers` روی `created_at_shamsi`, `signed_at_shamsi`, `voted_at_shamsi`
+- `LABELS` توی `renderTimeline` — کلیدها ترجمه شدن (`expert_id` → کد کارشناس, `license_number` → شماره پروانه, ...)
+- `ACTION_LABELS` — کامل شد (`expert_selected` → انتخاب کارشناس, ...)
+- `.timeline-details` — `direction: rtl`, `text-align: right`, `font-family: Vazirmatn`
+- `actor_name` — `full_name` از `users` (به جای `username`)
+- `details` توی Timeline — `null` → `—`
+
+#### ۶. `date.js` — `addDaysToShamsi` (واقعی)
+- `src/date.js` — `addDaysToShamsi(shamsiDate, days)` (پیاده‌سازی کامل)
+- `src/services/workflow.service.js` — حذف placeholder
+- `src/routes/acquisition.js` — `import { toShamsi, addDaysToShamsi } from "../date.js"`
+
+#### ۷. مراحل ۴ تا ۹ — کامل شد
+- **مرحله ۴ (توافق و صورتجلسه)**:
+  - `POST /api/acquisition/:id/negotiation`
+  - `acquisition-detail-negotiation.js`
+  - مدال صورتجلسه + اعضای کمیته + امضا
+- **مرحله ۵ (امضای شهردار)**:
+  - `POST /api/acquisition/:id/send-to-mayor`
+  - `POST /api/acquisition/:id/mayor-approve`
+  - `acquisition-detail-mayor.js`
+- **مرحله ۶ (دبیرخانه شورا)**:
+  - `POST /api/acquisition/:id/send-to-council`
+  - `acquisition-detail-council.js`
+- **مرحله ۷ (رأی‌گیری شورا)**:
+  - `GET /api/acquisition/:id/council-members`
+  - `POST /api/acquisition/:id/council-vote`
+  - `acquisition-detail-council-vote.js`
+  - حد نصاب: نصف + ۱
+  - تصویب → مرحله ۸ | رد → `current_status = 'rejected'`
+- **مرحله ۸ (هیئت تطبیق)**:
+  - `POST /api/acquisition/:id/governor-approve`
+  - `POST /api/acquisition/:id/governor-objection`
+  - `acquisition-detail-governor.js`
+  - تأیید → مرحله ۹ | ایراد → برگشت به دبیرخانه (مرحله ۶)
+- **مرحله ۹ (تصویب خودکار — Cron)**:
+  - `scheduled` handler توی `src/index.js`
+  - `wrangler.toml`: `[triggers] crons = ["30 20 * * *"]`
+  - `acquisition-detail-auto-approve.js` — بنر «تصویب خودکار»
+  - شرط: `current_stage = 8 AND current_status = 'pending' AND deadline_shamsi < today`
+  - → `current_stage = 9`, `current_status = 'auto_approved'`
+
+#### ۸. API جدید: `GET /api/sms-log`
+- `src/routes/acquisition.js` — تاریخچه پیامک‌های یک پرونده
+
+#### ۹. فایل‌های جدید Frontend
+- `public/acquisition-detail-negotiation.js`
+- `public/acquisition-detail-mayor.js`
+- `public/acquisition-detail-council.js`
+- `public/acquisition-detail-council-vote.js`
+- `public/acquisition-detail-governor.js`
+- `public/acquisition-detail-auto-approve.js`
+
 ## ✅ خلاصه
 
 **`context.md` کامل و به‌روز شد:**
